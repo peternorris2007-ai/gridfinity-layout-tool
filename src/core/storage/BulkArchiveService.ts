@@ -260,11 +260,24 @@ export async function importArchive(
 
     // Validate and regenerate all IDs to prevent collisions
     const layoutJson = JSON.stringify(archiveEntry.layout);
-    const { layout: importedLayout, errors: validationErrors } = importLayoutJSON(layoutJson);
-    if (!importedLayout) {
+    const { layout: validLayout, errors: validationErrors } = importLayoutJSON(layoutJson);
+    if (!validLayout) {
       errors.push(`"${archiveEntry.name}": ${validationErrors.join(', ')}`);
       skipped++;
       continue;
+    }
+
+    // Designs are saved under new ids, so the bins must be repointed before
+    // the layout is stored, or they keep naming the exporter's ids.
+    let importedLayout = validLayout;
+    if (archiveEntry.linkedDesigns && archiveEntry.linkedDesigns.length > 0) {
+      try {
+        const { restoreEmbeddedDesigns } = await import('./ShareService');
+        const designsJson = JSON.stringify({ linkedDesigns: archiveEntry.linkedDesigns });
+        importedLayout = (await restoreEmbeddedDesigns(designsJson, validLayout)).layout;
+      } catch {
+        // Design restoration is best-effort
+      }
     }
 
     // Create entry via atomic operation
@@ -283,18 +296,6 @@ export async function importArchive(
 
     currentLibrary = createResult.value.library;
     imported++;
-
-    // Restore linked designs if present (uses regenerated layout for correct ID mapping)
-    if (archiveEntry.linkedDesigns && archiveEntry.linkedDesigns.length > 0) {
-      try {
-        const { restoreEmbeddedDesigns } = await import('./ShareService');
-        // restoreEmbeddedDesigns expects raw JSON with linkedDesigns array
-        const designsJson = JSON.stringify({ linkedDesigns: archiveEntry.linkedDesigns });
-        await restoreEmbeddedDesigns(designsJson, importedLayout);
-      } catch {
-        // Design restoration is best-effort
-      }
-    }
   }
 
   return {
