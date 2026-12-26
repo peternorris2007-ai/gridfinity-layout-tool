@@ -57,7 +57,7 @@ svg text{font-family:Manrope,sans-serif;font-weight:500}
 @media(max-width:380px){.three{grid-template-columns:minmax(0,1fr)}}
 #binEdit{display:grid;gap:10px}#levelBox{display:grid;gap:8px;justify-items:start}#levelBox .seg{width:100%}.seg input:disabled+span{opacity:.4}
 .two>label{flex:1 1 140px}.chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{display:block;cursor:pointer}.chips input{position:absolute;opacity:0}.chips span{display:flex;align-items:center;min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:99px;font-size:15px;font-weight:600;color:var(--soft)}.chips input:checked+span{background:var(--tape);color:var(--on);border-color:var(--tape)}.chips input:focus-visible+span{outline:3px solid var(--red);outline-offset:2px}.chips input:disabled+span{opacity:.4;cursor:default}
-.big input{font-size:21px!important;font-weight:600}#ask{display:grid;gap:10px}#tapeBox>*{margin-bottom:10px}
+.big input{font-size:21px!important;font-weight:600}#tapeBox>*{margin-bottom:10px}
 .irow{display:grid;grid-template-columns:minmax(0,1fr) 68px 68px 44px;gap:6px;margin-bottom:6px;align-items:center}.irow input{padding:6px 8px!important}.irow button{padding:0;font-size:22px}.ihead{font-size:13px;color:var(--tape);margin-bottom:-4px}
 
 body[data-step=client]{grid-template-rows:minmax(0,1fr)}body[data-step=client] main{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}body[data-step=client] #stage{display:flex;align-items:center;justify-content:center;gap:28px}body[data-step=client] #stage.upright{flex-direction:column}

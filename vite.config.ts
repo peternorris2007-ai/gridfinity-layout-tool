@@ -537,7 +537,8 @@ export default defineConfig({
     // Use 'hidden' to generate .map files without adding sourceMappingURL comments
     // This prevents browsers from exposing source maps publicly while still allowing
     // manual upload to PostHog for error stack trace resolution
-    sourcemap: 'hidden',
+    // The hosted copy uploads none, and its build has little memory to spare.
+    sourcemap: process.env.VITE_SELF_HOSTED === '1' ? false : 'hidden',
     // Disable asset inlining to ensure pthread worker files are emitted as separate files
     // (required for Emscripten multi-threaded WASM to work with dynamic imports)
     assetsInlineLimit: 0,
