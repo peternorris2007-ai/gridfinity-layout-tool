@@ -52,6 +52,8 @@ export function QuoteDialog({ open = true, onClose = closeQuote }: QuoteDialogPr
   const setSlicerFigures = useQuotingStore((s) => s.setSlicerFigures);
   const business = useQuotingStore((s) => s.business);
   const layout = useLayoutStore((s) => s.layout);
+  const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
+  const figuresOwner = { id: activeLayoutId, name: layoutName };
   const printSettings = useSettingsStore((s) => s.settings.printSettings);
   const priceList = useMemo(
     () =>
@@ -95,11 +97,24 @@ export function QuoteDialog({ open = true, onClose = closeQuote }: QuoteDialogPr
   };
   const canCopy = tab === 'priceList' || (!empty && tab !== 'rates');
 
-  const savePdf = () =>
+  const savePdf = () => {
+    const ref = quoteReference(layoutName, date);
+    const project = clientProjectName(layoutName);
+    const { items, baseplate } = quote;
     printDocument(
-      clientQuoteHtml({ quote, rates, layout, business, date, channel }),
-      `Quote ${quoteReference(layoutName, date)} - ${clientProjectName(layoutName)}`
+      clientQuoteHtml({
+        quote,
+        rates,
+        drawers: [{ name: layoutName, layout, items, baseplate }],
+        ref,
+        project,
+        business,
+        date,
+        channel,
+      }),
+      `Quote ${ref} - ${project}`
     );
+  };
 
   const showClient = () => {
     enterFullscreen();
@@ -150,8 +165,8 @@ export function QuoteDialog({ open = true, onClose = closeQuote }: QuoteDialogPr
                 source={source}
                 onSlicerFigures={(rowKey, figures) => {
                   const stored = source.rows.find((r) => r.key === rowKey)?.slicerKey;
-                  if (stored && stored !== rowKey) setSlicerFigures(layoutName, stored, null);
-                  setSlicerFigures(layoutName, rowKey, figures);
+                  if (stored && stored !== rowKey) setSlicerFigures(figuresOwner, stored, null);
+                  setSlicerFigures(figuresOwner, rowKey, figures);
                 }}
               />
             )}

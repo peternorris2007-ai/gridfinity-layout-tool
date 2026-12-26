@@ -1,8 +1,19 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { layoutId } from '@/core/types';
 import { DEFAULT_PRICING_RATES } from '../engine/rates';
-import { DEFAULT_BUSINESS_DETAILS, sanitizeBusiness, useQuotingStore } from './quotingStore';
+import {
+  DEFAULT_BUSINESS_DETAILS,
+  sanitizeBusiness,
+  slicerFiguresFor,
+  useQuotingStore,
+  type FiguresOwner,
+} from './quotingStore';
 
 const initial = useQuotingStore.getState();
+const kitchen = { id: layoutId('l1'), name: 'Kitchen' };
+const figures = { grams: 10, hours: 0.5 };
+const stored = (owner: FiguresOwner) =>
+  slicerFiguresFor(useQuotingStore.getState().slicerOverrides, owner);
 
 beforeEach(() => {
   localStorage.clear();
@@ -19,12 +30,23 @@ describe('quotingStore', () => {
 
   it('stores and clears slicer figures per layout', () => {
     const { setSlicerFigures } = useQuotingStore.getState();
-    setSlicerFigures('Kitchen', 'row', { grams: 10, hours: 0.5 });
-    expect(useQuotingStore.getState().slicerOverrides.Kitchen).toEqual({
-      row: { grams: 10, hours: 0.5 },
-    });
-    setSlicerFigures('Kitchen', 'row', null);
-    expect(useQuotingStore.getState().slicerOverrides.Kitchen).toEqual({});
+    setSlicerFigures(kitchen, 'row', figures);
+    expect(stored(kitchen)).toEqual({ row: figures });
+    setSlicerFigures(kitchen, 'row', null);
+    expect(stored(kitchen)).toEqual({});
+  });
+
+  it('keeps slicer figures when the layout is renamed', () => {
+    useQuotingStore.getState().setSlicerFigures(kitchen, 'row', figures);
+    expect(stored({ ...kitchen, name: 'Pantry' })).toEqual({ row: figures });
+  });
+
+  it('still finds figures stored under the name, also after the layout is saved', () => {
+    useQuotingStore.setState({ slicerOverrides: { Kitchen: { row: figures } } });
+    expect(stored(kitchen)).toEqual({ row: figures });
+    expect(stored({ ...kitchen, name: 'Kitchen (imported)' })).toEqual({ row: figures });
+    useQuotingStore.getState().setSlicerFigures(kitchen, 'row2', figures);
+    expect(stored({ ...kitchen, name: 'Pantry' })).toEqual({ row: figures, row2: figures });
   });
 
   it('resets rates to the defaults', () => {

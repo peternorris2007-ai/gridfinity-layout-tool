@@ -1,16 +1,28 @@
 import type { Layout } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
-import type { Quote } from '../engine/pricing';
+import type { CostedLine, Quote } from '../engine/pricing';
 import type { PriceChannel, PricingRates } from '../engine/rates';
 import { QUOTE_HEADINGS, clientSafe, formatMoney } from '../engine/formatQuote';
 import type { BusinessDetails } from '../store/quotingStore';
 import { clientProjectName } from './clientContents';
+import { drawerSizeMm } from './clientScene';
 import { quoteRowKey } from './quoteInput';
+
+/** One drawer with its own lines of the quote. */
+export interface QuotedDrawer {
+  readonly name: string;
+  readonly layout: Layout;
+  readonly items: readonly CostedLine[];
+  readonly baseplate: CostedLine | null;
+}
 
 export interface ClientQuoteDocumentInput {
   readonly quote: Quote;
   readonly rates: PricingRates;
-  readonly layout: Layout;
+  readonly drawers: readonly QuotedDrawer[];
+  readonly ref: string;
+  /** What the quote is for: the drawer, or the client. */
+  readonly project: string;
   readonly business: BusinessDetails;
   /** YYYY-MM-DD */
   readonly date: string;
@@ -220,6 +232,10 @@ td { padding: 1.8mm 2mm; border-bottom: 1px solid #e6dfda; vertical-align: top; 
 tr { break-inside: avoid; }
 .n { width: 8mm; color: #6b5f5c; }
 .r { text-align: right; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.part { margin-top: 10mm; }
+.part + .part { break-before: page; margin-top: 0; }
+.part h2 { font-family: Marcellus, Georgia, serif; font-weight: 400; font-size: 15pt; margin: 0 0 4mm; }
+.sum td { border-bottom: 0; font-weight: 500; }
 .totals { margin: 6mm 0 0 auto; width: 92mm; break-inside: avoid; }
 .totals td { border: 0; padding: 1.2mm 2mm; }
 .totals .grand td { border-top: 1px solid #4a1620; padding-top: 3mm; font-size: 15pt; color: #4a1620; }
@@ -229,42 +245,87 @@ tr { break-inside: avoid; }
 .foot { margin-top: 10mm; padding-top: 4mm; border-top: 1px solid #e6dfda; text-align: center; font-size: 8.5pt; color: #6b5f5c; }
 `;
 
+/** The drawer's lines in the order its plan is numbered. */
+function planOrder({ layout, items }: QuotedDrawer): readonly CostedLine[] {
+  const sortedKeys = quoteKeys(layout);
+  // Keys and quote items come from the same layout, so they line up one to one.
+  return sortedKeys.length === items.length
+    ? keysInPlanOrder(layout).flatMap((key) => items.slice(sortedKeys.indexOf(key)).slice(0, 1))
+    : items;
+}
+
+type Money = (n: number) => string;
+
+const lineRow = (n: string, name: string, quantity: number, unit: string, total: string): string =>
+  `<tr><td class="n">${n}</td><td>${name}</td><td class="r">${quantity}</td><td class="r">${unit}</td><td class="r">${total}</td></tr>`;
+
+const itemTable = (rows: readonly string[]): string => `<table>
+  <thead><tr><th class="n">#</th><th>Item</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr></thead>
+  <tbody>${rows.join('')}</tbody>
+</table>`;
+
+function drawerFigure(layout: Layout): string {
+  const { width, depth } = drawerSizeMm(layout);
+  const size = `${Math.round(width)} × ${Math.round(depth)} mm`;
+  const caption = layout.drawer.measuredMm
+    ? `Top view. Drawer interior measured at ${size}. Numbers match the items below.`
+    : `Top view, ${size}. Numbers match the items below.`;
+  return `<figure>${drawerPlanSvg(layout)}<figcaption>${esc(caption)}</figcaption></figure>`;
+}
+
+function drawerRows(drawer: QuotedDrawer, m: Money): string[] {
+  const rows = planOrder(drawer).map((line, i) =>
+    lineRow(
+      String(i + 1),
+      esc(clientSafe(line.description)),
+      line.quantity,
+      m(line.unitPrice),
+      m(line.linePrice)
+    )
+  );
+  if (drawer.baseplate) {
+    const price = m(drawer.baseplate.linePrice);
+    rows.push(lineRow('', 'Custom-fitted drawer baseplate', 1, price, price));
+  }
+  return rows;
+}
+
+function drawerTotal({ items, baseplate }: QuotedDrawer): number {
+  return items.reduce((sum, l) => sum + l.linePrice, baseplate?.linePrice ?? 0);
+}
+
 /** A standalone, printable HTML client quote. Every client-visible string passes `clientSafe`. */
 export function clientQuoteHtml({
   quote,
   rates,
-  layout,
+  drawers,
+  ref,
+  project,
   business,
   date,
   channel,
 }: ClientQuoteDocumentInput): string {
   const m = (n: number) => esc(formatMoney(n, rates.currencySymbol).replace('−', '-'));
-  const ref = quoteReference(layout.name, date);
-  const projectName = clientProjectName(layout.name);
-  const project = esc(projectName);
   const heading = esc(QUOTE_HEADINGS[channel]);
   const title = channel === 'trade' ? 'Trade quote' : 'Quote';
 
-  const sortedKeys = quoteKeys(layout);
-  // Keys and quote items come from the same layout, so they line up one to one.
-  const ordered =
-    sortedKeys.length === quote.items.length
-      ? keysInPlanOrder(layout).flatMap((key) =>
-          quote.items.slice(sortedKeys.indexOf(key)).slice(0, 1)
-        )
-      : quote.items;
-  const rows = ordered.map(
-    (line, i) =>
-      `<tr><td class="n">${i + 1}</td><td>${esc(clientSafe(line.description))}</td><td class="r">${line.quantity}</td><td class="r">${m(line.unitPrice)}</td><td class="r">${m(line.linePrice)}</td></tr>`
+  const setupRow = lineRow(
+    '',
+    'Drawer measurement, layout design and setup',
+    1,
+    m(quote.setupLine),
+    m(quote.setupLine)
   );
-  if (quote.baseplate) {
+  const single = drawers.length === 1;
+  const sections = drawers.map((drawer) => {
+    const rows = drawerRows(drawer, m);
+    const figure = drawerFigure(drawer.layout);
+    if (single) return `${figure}\n${itemTable([...rows, setupRow])}`;
     rows.push(
-      `<tr><td class="n"></td><td>Custom-fitted drawer baseplate</td><td class="r">1</td><td class="r">${m(quote.baseplate.linePrice)}</td><td class="r">${m(quote.baseplate.linePrice)}</td></tr>`
+      `<tr class="sum"><td></td><td colspan="3">This drawer</td><td class="r">${m(drawerTotal(drawer))}</td></tr>`
     );
-  }
-  rows.push(
-    `<tr><td class="n"></td><td>Drawer measurement, layout design and setup</td><td class="r">1</td><td class="r">${m(quote.setupLine)}</td><td class="r">${m(quote.setupLine)}</td></tr>`
-  );
+    return `<section class="part"><h2>${esc(clientProjectName(drawer.name))}</h2>${figure}\n${itemTable(rows)}</section>`;
+  });
 
   const totals: string[] = [
     `<tr><td>Storage components</td><td class="r">${m(quote.componentsTotal)}</td></tr>`,
@@ -282,12 +343,6 @@ export function clientQuoteHtml({
   totals.push(
     `<tr class="grand"><td>Total${rates.vatEnabled ? ' (incl. VAT)' : ''}</td><td class="r">${m(quote.total)}</td></tr>`
   );
-
-  const gy = layout.gridUnitMmY ?? layout.gridUnitMm;
-  const measured = layout.drawer.measuredMm;
-  const caption = measured
-    ? `Top view. Drawer interior measured at ${Math.round(measured.width)} × ${Math.round(measured.depth)} mm. Numbers match the items below.`
-    : `Top view, ${Math.round(layout.drawer.width * layout.gridUnitMm)} × ${Math.round(layout.drawer.depth * gy)} mm. Numbers match the items below.`;
 
   const validity =
     business.validityDays > 0
@@ -311,7 +366,7 @@ export function clientQuoteHtml({
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>${esc(`${title} ${ref} - ${projectName}`)}</title>
+<title>${esc(`${title} ${ref} - ${project}`)}</title>
 <style>${STYLES}</style>
 </head>
 <body>
@@ -326,14 +381,10 @@ export function clientQuoteHtml({
   </div>
 </header>
 <section class="for">
-  <div class="project">${project}</div>
+  <div class="project">${esc(clientSafe(project))}</div>
   <div class="subtitle">${heading.replace(/^[^:]*:\s*/, '')}</div>
 </section>
-<figure>${drawerPlanSvg(layout)}<figcaption>${esc(caption)}</figcaption></figure>
-<table>
-  <thead><tr><th class="n">#</th><th>Item</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Amount</th></tr></thead>
-  <tbody>${rows.join('')}</tbody>
-</table>
+${sections.join('\n')}
 <table class="totals"><tbody>${totals.join('')}</tbody></table>
 <p class="note">All components are custom-made to your exact drawer dimensions in a high-durability material engineered for daily kitchen use.</p>
 ${terms}

@@ -8,7 +8,7 @@ import {
 } from '@/shared/hooks/useLinkedDesignEstimates';
 import { buildQuote, type Quote } from '../engine/pricing';
 import type { PriceChannel, PricingRates } from '../engine/rates';
-import { useQuotingStore } from '../store/quotingStore';
+import { slicerFiguresFor, useQuotingStore } from '../store/quotingStore';
 import { buildQuoteInput, type QuoteInputResult } from '../utils/quoteInput';
 
 export interface UseQuoteReturn {
@@ -27,17 +27,16 @@ export interface UseQuoteReturn {
   readonly loading: boolean;
 }
 
-const EMPTY_OVERRIDES = {};
-
 export function useQuote(): UseQuoteReturn {
   const layout = useLayoutStore((s) => s.layout);
+  const layoutId = useLayoutStore((s) => s.activeLayoutId);
   const printSettings = useSettingsStore((s) => s.settings.printSettings);
   const { rates, delivery, channel, overrides } = useQuotingStore(
     useShallow((s) => ({
       rates: s.rates,
       delivery: s.delivery,
       channel: s.channel,
-      overrides: s.slicerOverrides[layout.name] ?? EMPTY_OVERRIDES,
+      overrides: slicerFiguresFor(s.slicerOverrides, { id: layoutId, name: layout.name }),
     }))
   );
 
