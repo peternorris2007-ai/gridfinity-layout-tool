@@ -23,7 +23,7 @@ export function PrivateAppBar({ withQuote = false }: { withQuote?: boolean }) {
       : []),
   ];
   return (
-    <div className="private-app-bar flex items-center justify-between pl-3 pr-1 bg-surface border-b border-stroke-subtle">
+    <div className="flex items-center justify-between pl-3 pr-1 bg-surface border-b border-stroke-subtle">
       <span className="private-app-name text-content">
         {t('toolSwitcher.gridfinityLayoutTool')}
       </span>
