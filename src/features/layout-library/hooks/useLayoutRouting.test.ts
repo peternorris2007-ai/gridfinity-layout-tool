@@ -228,6 +228,16 @@ describe('useLayoutRouting', () => {
       expect(url.setLayoutURL).not.toHaveBeenCalled();
     });
 
+    it('leaves a share link in the URL until the importer has opened it', () => {
+      vi.mocked(url.parseLayoutFromURL).mockReturnValue(null);
+      window.history.replaceState(null, '', '/#share=abc');
+
+      renderHook(() => useLayoutRouting());
+
+      expect(url.setLayoutURL).not.toHaveBeenCalled();
+      window.history.replaceState(null, '', '/');
+    });
+
     it('leaves a changes link in the URL until Ask AI has opened it', () => {
       vi.mocked(url.parseLayoutFromURL).mockReturnValue(null);
       window.history.replaceState(null, '', '/#changes=v1.abc');
