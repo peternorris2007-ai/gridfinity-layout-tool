@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { useViewStore } from '@/core/store/view';
 import { MobileHeader } from './MobileHeader';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -44,6 +45,13 @@ describe('MobileHeader', () => {
     const docs = screen.getByText('header.docs').closest('a');
     expect(docs).toHaveAttribute('href', '/docs');
     expect(docs).toHaveAttribute('target', '_blank');
+  });
+
+  it('opens the quote dialog', () => {
+    useViewStore.setState({ quoteOpen: false });
+    render(<MobileHeader onMenuClick={vi.fn()} saveStatus="idle" />);
+    fireEvent.click(screen.getByRole('button', { name: 'header.quote' }));
+    expect(useViewStore.getState().quoteOpen).toBe(true);
   });
 
   it('renders the GitHub link', () => {

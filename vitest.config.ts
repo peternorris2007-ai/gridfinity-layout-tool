@@ -149,6 +149,7 @@ export default defineConfig({
           include: [
             'src/**/*.test.ts',
             'api/**/*.test.ts',
+            'cloudflare/**/*.test.ts',
             'scripts/**/*.test.ts',
             'packages/**/*.test.ts',
             'apps/docs/.vitepress/**/*.test.ts',

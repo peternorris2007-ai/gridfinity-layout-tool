@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, Suspense } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import { useMobileStore } from '@/core/store';
+import { useViewStore } from '@/core/store/view';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useMutations } from '@/shared/contexts';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
@@ -271,6 +272,20 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
             </svg>
           </IconButton>
           {AskAiButton && <AskAiButton iconOnly />}
+          <IconButton
+            onClick={() => useViewStore.getState().setQuoteOpen(true)}
+            aria-label={t('header.quote')}
+            title={t('header.quote')}
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 7h6m-6 4h6m-6 4h3M7 3h10a2 2 0 012 2v16l-3-2-2 2-2-2-2 2-2-2-3 2V5a2 2 0 012-2z"
+              />
+            </svg>
+          </IconButton>
           <IconButton
             onClick={onMenuClick}
             aria-label={t('sidebar.openSettings')}
