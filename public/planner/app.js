@@ -85,7 +85,7 @@
     const [w, h] = place();
     document.querySelectorAll('[data-panel]').forEach((p) => p.hidden = p.dataset.panel !== step);
     document.querySelectorAll('nav button').forEach((b) => b.dataset.go === step ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-    $('tag').textContent = step === 'photo' && S.sample ? 'Sample drawer, drawn by the page. Drag to compare.' : mocked() && view === 'orbit' ? 'Drag to turn, pinch or scroll to zoom' : '';
+    $('tag').textContent = step === 'photo' && S.sample ? 'Sample drawer. Drag to compare.' : mocked() && view === 'orbit' ? 'Drag to turn, pinch or scroll to zoom' : '';
     $('toSample').hidden = S.sample;
     if (step === 'measure') { drawMarks(w); drawMeasure(); }
     if (step === 'layout' || step === 'client') drawPlan();
