@@ -2,6 +2,7 @@ import { defineConfig, type PluginOption, type Rolldown } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { PRIVATE_APP_MANIFEST } from './scripts/privateAppManifest';
 import wasm from 'vite-plugin-wasm';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { fileURLToPath, URL } from 'node:url';
@@ -203,12 +204,13 @@ export default defineConfig({
             purpose: 'maskable',
           },
         ],
+        ...(process.env.VITE_SELF_HOSTED === '1' ? PRIVATE_APP_MANIFEST : {}),
       },
       workbox: {
-        // html is absent by design: only the app shell is precached, and the
+        // html is absent by design: only the app shell and the photo planner are precached, and the
         // prerendered content pages are runtime-cached on first visit (see
         // CONTENT_ROUTE above and the 'content-pages' rule below).
-        globPatterns: ['**/*.{js,css,ico,png,svg,woff2}', 'index.html'],
+        globPatterns: ['**/*.{js,css,ico,png,svg,woff2}', 'index.html', 'planner/*.html'],
         // Exclude manifest icons from glob - they're auto-added via manifest.icons
         // This prevents duplicate precache entries
         globIgnores: [
@@ -216,6 +218,7 @@ export default defineConfig({
           'screenshots/**',
           'icons/icon-192.png',
           'icons/icon-512.png',
+          'icons/drawer-*.png',
           // Browsers and crawlers ask for these root paths on their own, outside
           // the service worker. Precaching them adds requests to every install.
           'favicon.ico',

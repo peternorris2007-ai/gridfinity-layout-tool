@@ -10,6 +10,7 @@ import {
   Textarea,
 } from '@/design-system';
 import { useClientModeStore } from '@/core/store/clientMode';
+import { useJobsStore } from '@/core/store/jobs';
 import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
@@ -23,6 +24,7 @@ import { nextQuoteReference, type Job, type JobDrawer } from '../../jobs/job';
 import { deleteJob, keepQuote, removeDrawer, updateJob } from '../../jobs/jobActions';
 import type { JobQuoteDrawer } from '../../jobs/jobQuote';
 import { readLinks } from '../../jobs/links';
+import { changedSincePlan } from '../../jobs/photoPlan';
 import { useQuotingStore } from '../../store/quotingStore';
 import { QUOTING_TEXT } from '../../text';
 import { clientContents, clientProjectName } from '../../utils/clientContents';
@@ -53,9 +55,10 @@ interface DrawerRowProps {
   readonly isOpen: boolean;
   readonly onOpen: () => void;
   readonly onRemove: () => void;
+  readonly onPhoto: () => void;
 }
 
-function DrawerRow({ drawer, priced, money, isOpen, onOpen, onRemove }: DrawerRowProps) {
+function DrawerRow({ drawer, priced, money, isOpen, onOpen, onRemove, onPhoto }: DrawerRowProps) {
   const layout = priced?.layout;
   const plan = useMemo(() => (layout ? drawerPlanSvg(layout, { numbers: false }) : ''), [layout]);
   const size = layout && drawerSizeMm(layout);
@@ -78,6 +81,11 @@ function DrawerRow({ drawer, priced, money, isOpen, onOpen, onRemove }: DrawerRo
           <Button variant="secondary" size="sm" disabled={isOpen || !priced} onClick={onOpen}>
             {isOpen ? text.isOpen : text.open}
           </Button>
+          {drawer.plan && (
+            <Button variant="secondary" size="sm" onClick={onPhoto}>
+              {text.photo}
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={onRemove}>
             {text.remove}
           </Button>
@@ -130,6 +138,7 @@ export function JobView({ job, onBack, onClose }: JobViewProps) {
   const { activateLayout } = useLayoutActivation();
   const { switchLayout } = useLayoutSwitcher();
   const [removing, setRemoving] = useState<JobDrawer | null>(null);
+  const [replacing, setReplacing] = useState<JobDrawer | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -156,6 +165,9 @@ export function JobView({ job, onBack, onClose }: JobViewProps) {
       : await run(() => openDrawerAsNew(job.id, drawer, activateLayout), text.openFailed);
     if (ok) onClose();
   };
+
+  const plan = (drawerId: string | null) =>
+    useJobsStore.getState().openPlanner({ jobId: job.id, drawerId });
 
   const showClient = () => {
     enterFullscreen();
@@ -228,6 +240,7 @@ export function JobView({ job, onBack, onClose }: JobViewProps) {
               isOpen={openIsHere && drawer.id === editor.drawerId}
               onOpen={() => void open(drawer)}
               onRemove={() => setRemoving(drawer)}
+              onPhoto={() => (changedSincePlan(drawer) ? setReplacing(drawer) : plan(drawer.id))}
             />
           ))}
         </ul>
@@ -235,13 +248,16 @@ export function JobView({ job, onBack, onClose }: JobViewProps) {
         {!openIsHere && editor.empty && (
           <p className="text-content-secondary">{text.nothingOpen}</p>
         )}
-        {!openIsHere && !editor.empty && (
-          <div>
+        <div className="flex flex-wrap gap-[var(--space-sm)]">
+          <Button variant="secondary" size="sm" onClick={() => plan(null)}>
+            {text.photograph}
+          </Button>
+          {!openIsHere && !editor.empty && (
             <Button variant="secondary" size="sm" disabled={busy} onClick={() => void add()}>
               {text.addOpen(editor.name)}
             </Button>
-          </div>
-        )}
+          )}
+        </div>
         {unreadable.length > 0 && <p className="text-warning">{text.unreadable(unreadable)}</p>}
       </section>
 
@@ -307,6 +323,17 @@ export function JobView({ job, onBack, onClose }: JobViewProps) {
           setRemoving(null);
         }}
         onCancel={() => setRemoving(null)}
+      />
+      <ConfirmDialog
+        isOpen={replacing !== null}
+        title={text.replaceTitle}
+        message={text.replaceMessage(replacing?.name ?? '')}
+        confirmText={text.replace}
+        cancelText={text.cancel}
+        onConfirm={() => {
+          if (replacing) plan(replacing.id);
+        }}
+        onCancel={() => setReplacing(null)}
       />
       <ConfirmDialog
         isOpen={deleting}

@@ -49,6 +49,12 @@ function JobList({ onPick }: { readonly onPick: (jobId: string) => void }) {
         <Button type="submit" variant="primary">
           {text.create}
         </Button>
+        <Button
+          variant="secondary"
+          onClick={() => useJobsStore.getState().openPlanner({ jobId: null, drawerId: null })}
+        >
+          {text.photograph}
+        </Button>
       </form>
       <ul className="flex flex-col gap-[var(--space-sm)]">
         {jobs.map((job) => (
@@ -77,7 +83,7 @@ function JobList({ onPick }: { readonly onPick: (jobId: string) => void }) {
 /** Clients, their drawers and the quotes they were given. */
 export function JobsDialog() {
   const t = useTranslation();
-  const [jobId, setJobId] = useState<string | null>(null);
+  const { jobId, showJob } = useJobsStore();
   const job = useJobs().find((j) => j.id === jobId);
   const status = useStore(workspace.store, (s) => s.status);
   return (
@@ -89,9 +95,9 @@ export function JobsDialog() {
       />
       <Dialog.Body>
         {job ? (
-          <JobView key={job.id} job={job} onBack={() => setJobId(null)} onClose={closeJobs} />
+          <JobView key={job.id} job={job} onBack={() => showJob(null)} onClose={closeJobs} />
         ) : (
-          <JobList onPick={setJobId} />
+          <JobList onPick={showJob} />
         )}
       </Dialog.Body>
       <Dialog.Footer bordered>

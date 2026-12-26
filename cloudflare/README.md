@@ -16,4 +16,6 @@ The deploy creates the storage itself, on the free plan. Never remove or rename 
 
 Changing the secret signs every device out. Each push to the connected branch deploys again.
 
+The site installs as an app from Chrome's menu, "Install app". It opens on the photo page. Name and icon: `scripts/privateAppManifest.ts`.
+
 Cloud features (sharing, sign-in, community) have no backend here, as with the Docker image. Jobs, rates and business details are the same on every device; layouts outside a job stay in each browser.

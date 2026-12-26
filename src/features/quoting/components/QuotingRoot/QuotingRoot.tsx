@@ -12,6 +12,9 @@ import { useQuotingStore } from '../../store/quotingStore';
 import { startWorkspace, workspace } from '../../workspace/workspace';
 
 const ClientMode = lazyWithRetry(() => import('../ClientMode').then(namedExport('ClientMode')));
+const PhotoPlanner = lazyWithRetry(() =>
+  import('../PhotoPlanner').then(namedExport('PhotoPlanner'))
+);
 const JobsDialog = lazyWithRetry(() => import('../JobsDialog').then(namedExport('JobsDialog')));
 
 /** Longer than a drag takes between two moves, so a job is not saved at every step. */
@@ -20,6 +23,7 @@ const SETTLE_MS = 1200;
 /** Keeps jobs, rates and the open drawer in step, and shows the jobs and client screens. */
 export function QuotingRoot() {
   const jobsOpen = useJobsStore((s) => s.open);
+  const planner = useJobsStore((s) => s.planner);
   const clientModeOpen = useClientModeStore((s) => s.open);
   const { docs, loaded, status } = useStore(workspace.store);
   const layout = useLayoutStore((s) => s.layout);
@@ -49,6 +53,7 @@ export function QuotingRoot() {
   return (
     <Suspense fallback={null}>
       {jobsOpen && <JobsDialog />}
+      {planner && <PhotoPlanner target={planner} />}
       {clientModeOpen && <ClientMode />}
     </Suspense>
   );

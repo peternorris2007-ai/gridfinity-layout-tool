@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drawer mockup</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/planner/fonts.css">
+<link rel="stylesheet" href="/planner/style.css">
+</head>
+<body data-step="photo">
+<header>
+  <h1>Drawer mockup</h1>
+  <nav id="steps" aria-label="Steps">
+    <button data-go="photo">Photo</button><button data-go="measure">Size</button><button data-go="layout">Layout</button><button data-go="mockup">Mockup</button>
+  </nav>
+  <button id="back" class="link" hidden>Back to the job</button>
+</header>
+<main>
+  <section id="stage" aria-label="Drawer picture">
+    <div id="clientHead"><span>Your drawer</span><h2 id="clientName"></h2><p id="clientSize"></p></div>
+    <div id="frame">
+      <canvas id="photo"></canvas>
+      <canvas id="flat"></canvas>
+      <svg id="marks" role="group" aria-label="Marks on the photo"></svg>
+      <svg id="plan" role="group" aria-label="Bin layout seen from above"></svg>
+      <div id="cut"><i></i><input id="cutRange" type="range" min="0" max="100" value="50" aria-label="Compare before and after"></div>
+      <canvas id="loupe" width="264" height="264" hidden></canvas>
+    </div>
+    <div id="frame2"></div>
+    <p id="tag" role="status"></p>
+  </section>
+
+  <section id="clientBar" aria-label="Client view controls" hidden>
+    <div class="seg"><label><input type="radio" name="cview" value="photo"><span>In your drawer</span></label><label><input type="radio" name="cview" value="orbit"><span>Turn it in 3D</span></label></div>
+    <div class="seg" id="clientLevels"></div>
+    <div id="clientColors" class="swatches" role="group" aria-label="Colour"></div>
+    <button id="cUndo" class="btn small">Undo</button><button id="cAll" class="btn small">Colour all bins</button><button id="cDone" class="btn small main">Done</button>
+  </section>
+
+  <section id="panel">
+    <div data-panel="photo">
+      <h2>Photograph a drawer</h2>
+      <div class="row grow">
+        <label class="btn main" for="camera">Take a photo</label><input id="camera" class="file" type="file" accept="image/*" capture="environment">
+        <label class="btn" for="pick">Choose a photo</label><input id="pick" class="file" type="file" accept="image/*">
+      </div>
+      <ol class="tips">
+        <li><b>Measure the drawer by hand:</b> inside width, depth and height in millimetres. You type these in next.</li>
+        <li><b>Spread the contents out</b> a little, so each kind of thing can be seen.</li>
+        <li><b>Stand over the drawer</b> and get all four inside corners in the picture, with the normal 1x lens.</li>
+      </ol>
+      <button id="toSample" class="link" hidden>Go back to the sample drawer</button>
+    </div>
+
+    <div data-panel="measure" hidden>
+      <h2>Drawer size</h2>
+      <div class="three big">
+        <label for="inW">Inside width<span class="unit"><input id="inW" type="number" inputmode="decimal" min="60" max="2100"> mm</span></label>
+        <label for="inD">Inside depth<span class="unit"><input id="inD" type="number" inputmode="decimal" min="60" max="2100"> mm</span></label>
+        <label for="inH">Inside height<span class="unit"><input id="inH" type="number" inputmode="decimal" min="20" max="600"> mm</span></label>
+      </div>
+      <p id="sizeNote" class="note" aria-live="polite"></p>
+      <button id="find" class="btn main" hidden>See what is in the drawer</button>
+      <p class="note">The gold frame places the mockup in your photo. Drag its corners onto the drawer's inside corners, with the thick line at the front. It does not change the size.</p>
+      <fieldset><legend>Which corners are framed?</legend>
+        <div class="seg"><label><input type="radio" name="level" id="lvRim" value="rim"><span>Top edges</span></label><label><input type="radio" name="level" id="lvFloor" value="floor"><span>Drawer floor</span></label></div>
+      </fieldset>
+      <div class="row"><button id="turn" class="btn small">Turn the front edge</button></div>
+      <button class="btn main wide" data-go="layout">Next: layout</button>
+      <details id="tapeBox"><summary>No measurements? Estimate from a tape in the photo</summary>
+        <p class="note">Leave width and depth empty. Put the red marks on two numbers of a tape lying level with the framed corners, and type the distance. This is only an estimate.</p>
+        <p id="size" class="size"></p>
+        <div id="refs"></div>
+        <button id="addRef" class="btn small">Add a second measurement</button>
+      </details>
+    </div>
+
+    <div data-panel="layout" hidden>
+      <p class="size" id="gridSize"></p>
+      <p class="note" id="gridNote"></p>
+      <fieldset><legend>Levels of bins</legend>
+        <div class="seg" id="levels"><label><input type="radio" name="levels" value="1"><span>One</span></label><label><input type="radio" name="levels" value="2"><span>Two, stacked</span></label><label><input type="radio" name="levels" value="3"><span>Three</span></label></div>
+        <div id="levelBox" hidden><div class="seg" id="levelPick"></div><p class="note" id="levelNote"></p><button id="copyBelow" class="btn small">Repeat the level below</button></div>
+      </fieldset>
+      <div id="binEdit" hidden>
+        <div class="row"><label class="fill" for="bLabel">Name<input id="bLabel" maxlength="24" autocomplete="off"></label><label for="bH">Height<select id="bH"></select></label></div>
+        <div class="row"><div id="bColors" class="swatches" role="group" aria-label="Colour"></div><button id="bTurn" class="btn small">Turn</button><button id="bCopy" class="btn small">Copy</button><button id="bDel" class="btn small danger">Delete</button></div>
+        <div class="row two"><label for="bC">Compartments across<select id="bC"></select></label><label for="bR">Front to back<select id="bR"></select></label></div>
+        <div class="chips"><label><input type="checkbox" data-opt="scoop"><span>Curved scoop front</span></label><label><input type="checkbox" data-opt="tab"><span>Label shelf</span></label><label><input type="checkbox" data-opt="dip"><span>Finger dips</span></label></div>
+        <details id="binMore"><summary>More for this bin</summary><div class="chips"><label><input type="checkbox" data-opt="hex"><span>Honeycomb walls</span></label><label><input type="checkbox" data-opt="lid"><span>Click-on lid</span></label></div><p class="note" id="lidNote"></p></details>
+        <div class="row"><button id="bStack" class="btn small">Stack one on top</button><button id="bAll" class="btn small">Give every bin these features</button></div>
+      </div>
+      <p class="note" id="planHelp">Drag on an empty space to draw a bin. Tap a bin to rename, move or resize it.</p>
+      <div class="row"><button id="undo" class="btn small">Undo</button><button id="redo" class="btn small">Redo</button><button id="clear" class="btn small">Clear all</button><label class="check"><input type="checkbox" id="half"> Half sizes</label></div>
+      <fieldset><legend>What goes in this drawer</legend>
+        <div class="irow ihead" aria-hidden="true"><span>Name</span><span>Length</span><span>Width</span><span></span></div>
+        <div id="items"></div>
+        <p class="note">Length and width are the space each group needs, in mm. Changing them arranges the bins again.</p>
+        <div class="row"><button id="addItem" class="btn small">Add a group</button><button id="again" class="btn small">Arrange again</button></div>
+      </fieldset>
+      <div id="ask" hidden>
+        <label for="wants">Or describe it in your own words</label>
+        <textarea id="wants" rows="2" placeholder="8 forks, 8 knives, 8 spoons, a bread knife, salt and pepper"></textarea>
+        <button id="askGo" class="btn main">Arrange it for me</button>
+      </div>
+      <fieldset><legend>Or start from a ready-made drawer</legend><div id="presets" class="row"></div></fieldset>
+      <details id="drawerMore"><summary>More options for the whole drawer</summary>
+        <label class="check"><input type="checkbox" data-all="magnets"> Magnets, so bins do not slide</label>
+        <label class="check"><input type="checkbox" data-all="edges"> Widen the outer bins to the drawer walls</label>
+        <label class="check"><input type="checkbox" data-all="smooth"> Smooth top edges, where nothing stacks</label>
+        <label class="check"><input type="checkbox" data-all="light"> Lighter bases, using less plastic</label>
+        <p class="note">These go with the layout into the layout tool. Do the special work there: cut-outs shaped like a tool, slanted bins, text styles, unusual drawer shapes, how the base joins, and the quote.</p>
+      </details>
+      <button class="btn wide" data-go="client">Client view, full screen</button>
+      <button class="btn main wide" data-go="mockup">Next: mockup</button>
+    </div>
+
+    <div data-panel="mockup" hidden>
+      <label for="name">Drawer name<input id="name" maxlength="64" autocomplete="off"></label>
+      <div class="seg"><label><input type="radio" name="view" id="vPhoto" value="photo" checked><span>In the photo</span></label><label><input type="radio" name="view" id="v3d" value="orbit"><span>Turn it in 3D</span></label></div>
+      <div class="row"><label class="check"><input type="checkbox" id="contents" checked> Show things in the bins</label><label class="check" id="liftBox" hidden><input type="checkbox" id="lift"> Lift off the upper levels</label><label for="liner" class="inline">Drawer <select id="liner"></select></label></div>
+      <h3>Show the client</h3>
+      <button class="btn main wide" data-go="client">Client view, full screen</button>
+      <p class="note">Your client can drag the bins on one side and see their drawer change on the other. Nothing about tools or quotes shows there.</p>
+      <div class="row grow"><button id="savePic" class="btn">Save the picture</button><button id="saveBoth" class="btn">Save before and after</button></div>
+      <div id="toJob" hidden>
+        <h3>Price it</h3>
+        <label id="clientBox" for="client" hidden>Client<input id="client" list="clients" maxlength="120" autocomplete="off" placeholder="Name or project"></label><datalist id="clients"></datalist>
+        <button id="addJob" class="btn main wide"></button>
+        <p class="note">The drawer goes into the job with its photo, and its price into the total. You can change it here again, or finish it in the layout tool.</p>
+      </div>
+      <div id="alone">
+        <h3>Carry on in the layout tool</h3>
+        <a id="openTool" class="btn main wide" target="_blank" rel="noopener">Open in the layout tool</a>
+        <p class="note">To keep a drawer with its photo, open Jobs in the tool, pick the client and press "Photograph a drawer".</p>
+      </div>
+      <div class="row"><button id="saveFile" class="btn small">Save layout file</button></div>
+    </div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="busy" hidden><p id="busyText"></p><button id="busyStop" class="btn">Stop</button></div>
+<script src="/planner/core.js"></script>
+<script src="/planner/vendor/three.min.js"></script>
+<script src="/planner/scene.js"></script>
+<script src="/planner/app.js"></script>
+</body>
+</html>

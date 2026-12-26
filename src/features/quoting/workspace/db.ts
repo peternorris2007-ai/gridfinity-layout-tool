@@ -3,13 +3,15 @@ import { createDbAccessor } from '@/core/storage/backends/openSingleton';
 /** One document as this device holds it. */
 export interface StoredDoc {
   readonly id: string;
-  /** Null once deleted. */
+  /** Null once deleted, and while `lazy`. */
   readonly body: unknown;
   /** Server revision that `synced` is. 0: never on the server. */
   readonly rev: number;
   /** The body at `rev`, to tell this device's edits from another's. */
   readonly synced: unknown;
   readonly dirty: boolean;
+  /** The content is only on the server, see `Workspace.read`. */
+  readonly lazy?: boolean;
 }
 
 export interface WorkspaceDb {

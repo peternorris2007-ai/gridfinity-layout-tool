@@ -1,0 +1,9 @@
+.photo-planner {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  outline: none;
+  background: #081e22;
+}
