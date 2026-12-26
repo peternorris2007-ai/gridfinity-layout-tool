@@ -1,6 +1,8 @@
 import { Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore, useViewStore } from '@/core/store';
+import { useJobsStore } from '@/core/store/jobs';
+import { QUOTING_TEXT } from '@/features/quoting/text';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useMutations } from '@/shared/contexts';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
@@ -169,6 +171,27 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
           }
         >
           {!isTablet && <span className="hidden xl:inline">{t('header.quote')}</span>}
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => useJobsStore.getState().setOpen(true)}
+          className={`px-2 h-8 text-sm gap-1.5 ${activePress} text-content-secondary`}
+          title={QUOTING_TEXT.jobs.button}
+          aria-label={QUOTING_TEXT.jobs.button}
+          leftIcon={
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 8h16v11a1 1 0 01-1 1H5a1 1 0 01-1-1V8zm5 0V6a2 2 0 012-2h2a2 2 0 012 2v2M4 13h16"
+              />
+            </svg>
+          }
+        >
+          {!isTablet && <span className="hidden xl:inline">{QUOTING_TEXT.jobs.button}</span>}
         </Button>
 
         {/* Export Button — label stays visible at every width because the

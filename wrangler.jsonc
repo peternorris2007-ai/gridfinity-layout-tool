@@ -16,6 +16,14 @@
     "html_handling": "drop-trailing-slash",
     "not_found_handling": "none",
   },
+  // Jobs, rates and photos. Created by the deploy itself, on the free plan.
+  "durable_objects": { "bindings": [{ "name": "WORKSPACE", "class_name": "Workspace" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Workspace"] }],
+  // Branch builds get job storage of their own, never the live one. They have no
+  // password either, so they stay on the locked "Almost ready" page.
+  "previews": {
+    "durable_objects": { "bindings": [{ "name": "WORKSPACE", "class_name": "Workspace" }] },
+  },
   "ratelimits": [
     { "name": "LOGIN_LIMIT", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
   ],

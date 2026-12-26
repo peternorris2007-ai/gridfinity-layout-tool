@@ -9,7 +9,6 @@ import {
   useSelectionStore,
   useViewStore,
 } from '@/core/store';
-import { useClientModeStore } from '@/core/store/clientMode';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
 import { useCommunityPublishStore } from '@/core/store/communityPublish';
@@ -51,7 +50,7 @@ import {
   LabelsDialog,
   LabelsPage,
   QuoteDialog,
-  ClientMode,
+  QuotingRoot,
   CommunityPublishDialog,
 } from './App.lazyComponents';
 import { routeTitleKey, useRouteMeta } from '@/shared/hooks/useRouteMeta';
@@ -158,7 +157,6 @@ export default function App() {
   const whatsNewOpen = useViewStore((state) => state.whatsNewOpen);
   const labelsOpen = useViewStore((state) => state.labelsOpen);
   const quoteOpen = useViewStore((state) => state.quoteOpen);
-  const clientModeOpen = useClientModeStore((state) => state.open);
   const contextMenu = useViewStore((state) => state.contextMenu);
   const hideContextMenu = useViewStore((state) => state.hideContextMenu);
 
@@ -535,11 +533,9 @@ export default function App() {
           <QuoteDialog />
         </Suspense>
       )}
-      {clientModeOpen && (
-        <Suspense fallback={null}>
-          <ClientMode />
-        </Suspense>
-      )}
+      <Suspense fallback={null}>
+        <QuotingRoot />
+      </Suspense>
       {communityPublishOpen && (
         <Suspense fallback={null}>
           <CommunityPublishDialog />

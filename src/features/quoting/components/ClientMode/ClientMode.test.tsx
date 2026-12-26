@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createDefaultLayout } from '@/core/constants';
 import { useClientModeStore } from '@/core/store/clientMode';
 import { useLayoutStore } from '@/core/store/layout';
 import type { Bin } from '@/core/types';
 import { useQuotingStore } from '../../store/quotingStore';
+import { workspace } from '../../workspace/workspace';
 import { ClientMode } from './ClientMode';
 
 const initialQuoting = useQuotingStore.getState();
@@ -46,6 +47,15 @@ describe('ClientMode', () => {
     expect(document.body.textContent).toMatch(/Your priceR[\d,]+\.\d\d/);
     await userEvent.click(screen.getByRole('button', { name: 'Hide price' }));
     expect(document.body.textContent).not.toMatch(/R\d/);
+  });
+
+  it('waits for the jobs after a reload, then closes if the job is gone', () => {
+    workspace.store.setState({ docs: {}, loaded: false });
+    useClientModeStore.getState().setOpen(true, 'job-gone');
+    render(<ClientMode />);
+    expect(useClientModeStore.getState().open).toBe(true);
+    act(() => workspace.store.setState({ loaded: true }));
+    expect(useClientModeStore.getState().open).toBe(false);
   });
 
   it('closes itself when the drawer is empty', () => {

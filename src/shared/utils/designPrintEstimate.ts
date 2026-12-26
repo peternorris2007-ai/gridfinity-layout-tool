@@ -5,6 +5,7 @@
  */
 import type { BinParams } from '@/shared/types/bin';
 import { resolveLidPlateThickness } from '@/shared/types/bin';
+import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
 import { estimateMeshFilament, OVERHEAD_MINUTES, type PrintSettings } from '@/shared/printSettings';
 
@@ -86,4 +87,18 @@ export function estimateDesignPrint(
     // whole extra grid; neither is in the volume model.
     rough: params.base.solid || (params.lid.enabled && params.lid.stackableTop),
   };
+}
+
+/** For a design that travels inside a layout file, in whatever version it was saved. */
+export function estimateEmbeddedDesign(
+  params: unknown,
+  settings: PrintSettings,
+  lowProfileBase = false
+): DesignPrintEstimate | null {
+  if (typeof params !== 'object' || params === null || Array.isArray(params)) return null;
+  try {
+    return estimateDesignPrint(migrateParams(params), settings, lowProfileBase);
+  } catch {
+    return null;
+  }
 }

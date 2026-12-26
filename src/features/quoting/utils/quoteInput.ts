@@ -88,6 +88,33 @@ export function gridSize(width: number, depth: number, height: number): string {
 }
 
 /**
+ * Plate warm-up is per plate, not per bin: this is what it adds to every hour
+ * of the estimated rows. Slicer figures already include it. Worked out over all
+ * drawers of a quote together, or equal bins in two drawers differ by cents.
+ */
+export function warmUpShare(
+  drawers: readonly { readonly rows: readonly QuoteRow[]; readonly plates: number }[]
+): number {
+  const hours = drawers
+    .flatMap((d) => d.rows)
+    .filter((r) => !r.slicer)
+    .reduce((s, r) => s + r.estimate.hours * r.quantity, 0);
+  const plates = drawers.reduce((s, d) => s + d.plates, 0);
+  return hours > 0 ? (plates * OVERHEAD_MINUTES) / 60 / hours : 0;
+}
+
+export function quoteItems(rows: readonly QuoteRow[], warmUp: number): QuoteItemInput[] {
+  return rows.map(({ description, detail, quantity, slicer, estimate }) => ({
+    description,
+    detail,
+    quantity,
+    ...(slicer
+      ? { ...slicer, source: 'slicer' }
+      : { grams: estimate.grams, hours: estimate.hours * (1 + warmUp), source: 'estimate' }),
+  }));
+}
+
+/**
  * Turn a layout into quote lines: placed bins grouped by size and label, a
  * plate count from the bed size, and baseplate figures from the drawer area.
  */
@@ -179,33 +206,7 @@ export function buildQuoteInput(
       };
     });
 
-  // Plate warm-up is per plate, not per bin: spread it over the estimated
-  // rows in proportion to their print time. Slicer figures already include it.
-  const estimatedHours = rows
-    .filter((r) => !r.slicer)
-    .reduce((s, r) => s + r.estimate.hours * r.quantity, 0);
-  const overheadHours = (plates * OVERHEAD_MINUTES) / 60;
-
-  const items: QuoteItemInput[] = rows.map((r) => {
-    if (r.slicer) {
-      return {
-        description: r.description,
-        detail: r.detail,
-        quantity: r.quantity,
-        ...r.slicer,
-        source: 'slicer',
-      };
-    }
-    const share = estimatedHours > 0 ? (r.estimate.hours / estimatedHours) * overheadHours : 0;
-    return {
-      description: r.description,
-      detail: r.detail,
-      quantity: r.quantity,
-      grams: r.estimate.grams,
-      hours: r.estimate.hours + share,
-      source: 'estimate',
-    };
-  });
+  const items = quoteItems(rows, warmUpShare([{ rows, plates }]));
 
   const baseplateCells = layout.drawer.width * layout.drawer.depth;
   const baseplateSlicer = overrides[BASEPLATE_ROW_KEY] ?? null;

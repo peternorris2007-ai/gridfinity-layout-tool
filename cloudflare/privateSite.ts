@@ -3,6 +3,7 @@
  * the quote tool shows costs and markups. See cloudflare/README.md.
  */
 import apiUnavailable from '../docker/self-hosted/503.json';
+import { WORKSPACE_PATH } from './workspace';
 
 interface Fetcher {
   fetch(request: Request): Promise<Response>;
@@ -11,6 +12,7 @@ interface Fetcher {
 export interface Env {
   ASSETS: Fetcher;
   SITE_PASSWORD?: string;
+  WORKSPACE?: { idFromName(name: string): unknown; get(id: unknown): Fetcher };
   LOGIN_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> };
 }
 
@@ -227,6 +229,13 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   const nowSeconds = Math.floor(Date.now() / 1000);
   const secondsLeft = await sessionSecondsLeft(request, password, nowSeconds);
   if (secondsLeft === 0) return loginPage(url.pathname + url.search, '', 401);
+
+  if (env.WORKSPACE && `${url.pathname}/`.startsWith(`${WORKSPACE_PATH}/`)) {
+    const stored = await env.WORKSPACE.get(env.WORKSPACE.idFromName('main')).fetch(request);
+    const response = new Response(stored.body, stored);
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+    return response;
+  }
 
   if (url.pathname.startsWith('/api/')) {
     return Response.json(apiUnavailable, {
