@@ -149,7 +149,7 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
             </svg>
           }
         >
-          {!isTablet && <span className="hidden xl:inline">{t('header.print')}</span>}
+          {!isTablet && <span className="hidden min-[1440px]:inline">{t('header.print')}</span>}
         </Button>
 
         <Button
@@ -170,7 +170,28 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
             </svg>
           }
         >
-          {!isTablet && <span className="hidden xl:inline">{t('header.quote')}</span>}
+          {!isTablet && <span className="hidden min-[1440px]:inline">{t('header.quote')}</span>}
+        </Button>
+
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => useJobsStore.getState().askPhoto(true)}
+          className={`px-2 h-8 text-sm gap-1.5 ${activePress} text-content-secondary`}
+          title={QUOTING_TEXT.jobs.planner}
+          aria-label={QUOTING_TEXT.jobs.planner}
+          leftIcon={
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 8h3l2-3h6l2 3h3a1 1 0 011 1v9a1 1 0 01-1 1H4a1 1 0 01-1-1V9a1 1 0 011-1zm8 8a3 3 0 100-6 3 3 0 000 6z"
+              />
+            </svg>
+          }
+        >
+          {!isTablet && <span className="hidden xl:inline">{QUOTING_TEXT.jobs.photo}</span>}
         </Button>
 
         <Button
@@ -191,7 +212,9 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
             </svg>
           }
         >
-          {!isTablet && <span className="hidden xl:inline">{QUOTING_TEXT.jobs.button}</span>}
+          {!isTablet && (
+            <span className="hidden min-[1440px]:inline">{QUOTING_TEXT.jobs.button}</span>
+          )}
         </Button>
 
         {/* Export Button — label stays visible at every width because the

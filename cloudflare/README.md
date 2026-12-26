@@ -19,6 +19,6 @@ Photo reading is off, and its button hidden, until the Worker has a secret named
 
 Changing `SITE_PASSWORD` signs every device out. Each push to the connected branch deploys again.
 
-The site installs as an app from Chrome's menu, "Install app". It opens on the photo page. Name and icon: `scripts/privateAppManifest.ts`.
+The site installs as an app from Chrome's menu, "Install app". It opens on the photo page. Name, icon and header wording: `scripts/privateApp.ts`, which stops the build when upstream has moved what it replaces. Colors and fonts: `src/shell/styles/private-app.css`. The licence (AGPL) requires the credits and the source link in Settings to stay.
 
 Cloud features (sharing, sign-in, community) have no backend here, as with the Docker image. Jobs, rates and business details are the same on every device; layouts outside a job stay in each browser.

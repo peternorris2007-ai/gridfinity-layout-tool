@@ -28,6 +28,11 @@ export const LOGIN_PATH = '/__login';
 const PUBLIC_PATH =
   /^\/(?:manifest\.webmanifest|favicon\.ico|apple-touch-icon(?:-precomposed)?\.png|icons\/[^/]+)$/;
 
+// Browsers ask for these on their own, and an earlier install still knows the
+// original icons by name.
+const OLD_ICON = /^\/(?:favicon\.ico|apple-touch-icon.*\.png|icons\/(?:icon-|favicon|apple-).*)$/;
+const ICON = '/icons/drawer-192.png';
+
 const SECURITY_HEADERS: Record<string, string> = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Embedder-Policy': 'credentialless',
@@ -130,19 +135,23 @@ function page(body: string, status: number): Response {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in</title>
+<meta name="theme-color" content="#081e22">
+<link rel="icon" type="image/png" href="${ICON}">
+<link rel="manifest" href="/manifest.webmanifest">
 <style>
   :root { color-scheme: dark; }
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0f0f12; color: #f4f4f5; font: 16px/1.5 system-ui, sans-serif; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, #143f46, #0c2a2f 45%, #081e22); color: #f7f3ea; font: 16px/1.5 system-ui, sans-serif; }
   main { width: min(20rem, calc(100vw - 3rem)); }
-  h1 { font-size: 1.25rem; margin: 0 0 1rem; }
-  label { display: block; margin-bottom: .35rem; color: #a1a1aa; font-size: .875rem; }
+  img { display: block; width: 4.5rem; margin: 0 auto 1.5rem; }
+  h1 { font: 600 1.75rem/1.2 'Cormorant Garamond', Georgia, serif; text-align: center; margin: 0 0 1.25rem; }
+  label { display: block; margin-bottom: .35rem; color: #b9c6c4; font-size: .875rem; }
   input, button { box-sizing: border-box; width: 100%; padding: .75rem; border-radius: .5rem; font: inherit; }
-  input { border: 1px solid #52525b; background: #18181b; color: inherit; }
-  button { margin-top: .75rem; border: 0; background: #f4f4f5; color: #18181b; font-weight: 600; }
-  p { color: #fca5a5; margin: 0 0 .75rem; }
+  input { border: 1px solid #2c5a60; background: #081e22; color: inherit; }
+  button { margin-top: .75rem; border: 0; background: linear-gradient(100deg, #ecd49a, #c9a45e 55%, #a8823f); color: #081e22; font-weight: 600; }
+  p { color: #f2b8a8; margin: 0 0 .75rem; }
 </style>
 </head>
-<body><main>${body}</main></body>
+<body><main><img src="${ICON}" alt="">${body}</main></body>
 </html>`;
   return new Response(html, {
     status,
@@ -231,7 +240,11 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   }
 
   if (url.pathname === LOGIN_PATH) return handleLogin(request, env, password);
-  if (PUBLIC_PATH.test(url.pathname)) return serveAsset(request, env);
+  if (PUBLIC_PATH.test(url.pathname)) {
+    return OLD_ICON.test(url.pathname)
+      ? serveAsset(new Request(new URL(ICON, url), request), env)
+      : serveAsset(request, env);
+  }
 
   const nowSeconds = Math.floor(Date.now() / 1000);
   const secondsLeft = await sessionSecondsLeft(request, password, nowSeconds);

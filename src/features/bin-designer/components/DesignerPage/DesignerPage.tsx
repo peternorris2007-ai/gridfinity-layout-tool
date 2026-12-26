@@ -36,6 +36,8 @@ import { useEffect } from 'react';
 import { DesignerHeader } from './DesignerHeader';
 import { DesignerQuickstartCard } from './DesignerQuickstartCard';
 import { DesignerMainContent } from './DesignerMainContent';
+import { PRIVATE_APP } from '@/shared/constants/privateApp';
+import { PrivateAppBar } from '@/shared/components/PrivateAppBar';
 import { MobileTitleBar } from './MobileTitleBar';
 import { ShareLoadingBanner } from './ShareLoadingBanner';
 import { FractionalEdgeMismatchBanner } from './FractionalEdgeMismatchBanner';
@@ -128,7 +130,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
 
   return (
     <div className="relative flex h-screen flex-col overflow-hidden bg-surface">
-      {!isDesktop && <MobileTitleBar />}
+      {!isDesktop && (PRIVATE_APP ? <PrivateAppBar /> : <MobileTitleBar />)}
 
       {/* Header / Action bar */}
       <DesignerHeader

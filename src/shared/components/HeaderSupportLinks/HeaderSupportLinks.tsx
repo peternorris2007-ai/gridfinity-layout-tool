@@ -10,10 +10,10 @@ import { GITHUB_ICON_PATH, ICON_PATHS, REDDIT_ICON_PATH } from '@/shared/constan
 import {
   DOCS_URL,
   GITHUB_ISSUES_URL,
-  GITHUB_REPO_URL,
   KOFI_URL,
   REDDIT_GRIDFINITY_URL,
 } from '@/shared/constants/links';
+import { PRIVATE_APP, SOURCE_URL } from '@/shared/constants/privateApp';
 
 /**
  * Shared header support links: Language selector, Feedback, Help, an overflow
@@ -147,7 +147,9 @@ export function HeaderSupportLinks({
       )}
       {compact && (
         <>
-          <Menu.Item onClick={handleFeedbackClick}>{t('header.sendFeedback')}</Menu.Item>
+          {!PRIVATE_APP && (
+            <Menu.Item onClick={handleFeedbackClick}>{t('header.sendFeedback')}</Menu.Item>
+          )}
           <Menu.Item onClick={handleHelpClick}>{t('header.helpAndShortcuts')}</Menu.Item>
           <Menu.Item onClick={handleSettingsClick}>{t('sidebar.settings')}</Menu.Item>
         </>
@@ -165,7 +167,7 @@ export function HeaderSupportLinks({
         {t('header.docs')}
       </Menu.Item>
       <Menu.Item
-        href={GITHUB_REPO_URL}
+        href={SOURCE_URL}
         icon={
           <svg fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
             <path d={GITHUB_ICON_PATH} />
@@ -174,19 +176,21 @@ export function HeaderSupportLinks({
       >
         {t('header.starOnGithubLong')}
       </Menu.Item>
-      <Menu.Item
-        href={REDDIT_GRIDFINITY_URL}
-        onClick={handleRedditClick}
-        aria-label={t('common.redditCommunityAria')}
-        icon={
-          <svg fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path d={REDDIT_ICON_PATH} />
-          </svg>
-        }
-      >
-        {t('common.redditCommunity')}
-      </Menu.Item>
-      {compact && !keepKofi && (
+      {!PRIVATE_APP && (
+        <Menu.Item
+          href={REDDIT_GRIDFINITY_URL}
+          onClick={handleRedditClick}
+          aria-label={t('common.redditCommunityAria')}
+          icon={
+            <svg fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path d={REDDIT_ICON_PATH} />
+            </svg>
+          }
+        >
+          {t('common.redditCommunity')}
+        </Menu.Item>
+      )}
+      {compact && !keepKofi && !PRIVATE_APP && (
         <Menu.Item onClick={handleKofiClick}>{t('header.supportOnKofi')}</Menu.Item>
       )}
     </Menu.Root>
@@ -213,7 +217,7 @@ export function HeaderSupportLinks({
   // Ko-fi support — the official Widget_2 button reproduced natively (the site's
   // CSP blocks the remote ko-fi script). Accent fill via btn-primary, official
   // animated cup logo, white label like the widget.
-  const kofiButton = (
+  const kofiButton = !PRIVATE_APP && (
     <Button
       variant="primary"
       onClick={handleKofiClick}
@@ -243,23 +247,25 @@ export function HeaderSupportLinks({
       {showLanguage && <LanguageSelector />}
 
       {/* Feedback — opens GitHub Issues + thank-you toast with Ko-fi mention */}
-      <Button
-        variant="ghost"
-        onClick={handleFeedbackClick}
-        className="px-2.5 h-8 text-sm leading-none text-content-secondary flex items-center gap-1.5"
-        title={t('header.sendFeedback')}
-        aria-label={t('header.sendFeedback')}
-      >
-        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
-          />
-        </svg>
-        <span className="hidden min-[1680px]:inline">{t('header.sendFeedback')}</span>
-      </Button>
+      {!PRIVATE_APP && (
+        <Button
+          variant="ghost"
+          onClick={handleFeedbackClick}
+          className="px-2.5 h-8 text-sm leading-none text-content-secondary flex items-center gap-1.5"
+          title={t('header.sendFeedback')}
+          aria-label={t('header.sendFeedback')}
+        >
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2}
+              d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"
+            />
+          </svg>
+          <span className="hidden min-[1680px]:inline">{t('header.sendFeedback')}</span>
+        </Button>
+      )}
 
       {/* Docs is an icon until 2xl and Feedback's label waits for 1680px: the
           header has to keep room for the design name, and the Feedback label

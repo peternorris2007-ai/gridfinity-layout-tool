@@ -15,6 +15,8 @@ import type { SaveStatus } from '@/shared/hooks';
 import { Button, IconButton, Input } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
+import { PRIVATE_APP } from '@/shared/constants/privateApp';
+import { PrivateAppBar } from '@/shared/components/PrivateAppBar';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 
 // Lazy: presence avatars pull the Liveblocks client; collab is opt-in.
@@ -86,56 +88,66 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
   return (
     <div className="flex-shrink-0">
       {/* App title bar */}
-      <div className="h-7 flex items-center justify-between px-3 bg-surface border-b border-stroke-subtle">
-        <span className="text-xs font-medium text-content-secondary">
-          {t('toolSwitcher.gridfinityLayoutTool')}
-        </span>
-        <div className="flex items-center gap-3">
-          <a
-            href={DOCS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 text-xs text-content-tertiary hover:underline"
-          >
-            <svg
-              className="w-3 h-3"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              aria-hidden="true"
+      {PRIVATE_APP ? (
+        <PrivateAppBar withQuote />
+      ) : (
+        <div className="h-7 flex items-center justify-between px-3 bg-surface border-b border-stroke-subtle">
+          <span className="text-xs font-medium text-content-secondary">
+            {t('toolSwitcher.gridfinityLayoutTool')}
+          </span>
+          <div className="flex items-center gap-3">
+            <a
+              href={DOCS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 text-xs text-content-tertiary hover:underline"
             >
-              {ICON_PATHS.bookOpen.map((d) => (
-                <path key={d} strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={d} />
-              ))}
-            </svg>
-            {t('header.docs')}
-          </a>
-          <a
-            href={KOFI_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 text-xs text-accent hover:underline"
-          >
-            <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
-              {ICON_PATHS.heart.map((d) => (
-                <path key={d} d={d} />
-              ))}
-            </svg>
-            {t('sidebar.tip')}
-          </a>
-          <a
-            href={GITHUB_REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1 text-xs text-content-tertiary hover:underline"
-          >
-            <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 16 16">
-              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z" />
-            </svg>
-            {t('sidebar.github')}
-          </a>
+              <svg
+                className="w-3 h-3"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                {ICON_PATHS.bookOpen.map((d) => (
+                  <path
+                    key={d}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d={d}
+                  />
+                ))}
+              </svg>
+              {t('header.docs')}
+            </a>
+            <a
+              href={KOFI_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 text-xs text-accent hover:underline"
+            >
+              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 24 24">
+                {ICON_PATHS.heart.map((d) => (
+                  <path key={d} d={d} />
+                ))}
+              </svg>
+              {t('sidebar.tip')}
+            </a>
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1 text-xs text-content-tertiary hover:underline"
+            >
+              <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z" />
+              </svg>
+              {t('sidebar.github')}
+            </a>
+          </div>
         </div>
-      </div>
+      )}
       {/* Action bar */}
       <header className="mobile-header h-12 flex items-center justify-between px-3 bg-surface-secondary border-b border-stroke-subtle">
         {/* Left: Tool switcher */}
@@ -274,34 +286,38 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
             </svg>
           </IconButton>
           {AskAiButton && <AskAiButton iconOnly />}
-          <IconButton
-            onClick={() => useViewStore.getState().setQuoteOpen(true)}
-            aria-label={t('header.quote')}
-            title={t('header.quote')}
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 7h6m-6 4h6m-6 4h3M7 3h10a2 2 0 012 2v16l-3-2-2 2-2-2-2 2-2-2-3 2V5a2 2 0 012-2z"
-              />
-            </svg>
-          </IconButton>
-          <IconButton
-            onClick={() => useJobsStore.getState().setOpen(true)}
-            aria-label={QUOTING_TEXT.jobs.button}
-            title={QUOTING_TEXT.jobs.button}
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 8h16v11a1 1 0 01-1 1H5a1 1 0 01-1-1V8zm5 0V6a2 2 0 012-2h2a2 2 0 012 2v2M4 13h16"
-              />
-            </svg>
-          </IconButton>
+          {!PRIVATE_APP && (
+            <>
+              <IconButton
+                onClick={() => useViewStore.getState().setQuoteOpen(true)}
+                aria-label={t('header.quote')}
+                title={t('header.quote')}
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 7h6m-6 4h6m-6 4h3M7 3h10a2 2 0 012 2v16l-3-2-2 2-2-2-2 2-2-2-3 2V5a2 2 0 012-2z"
+                  />
+                </svg>
+              </IconButton>
+              <IconButton
+                onClick={() => useJobsStore.getState().setOpen(true)}
+                aria-label={QUOTING_TEXT.jobs.button}
+                title={QUOTING_TEXT.jobs.button}
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M4 8h16v11a1 1 0 01-1 1H5a1 1 0 01-1-1V8zm5 0V6a2 2 0 012-2h2a2 2 0 012 2v2M4 13h16"
+                  />
+                </svg>
+              </IconButton>
+            </>
+          )}
           <IconButton
             onClick={onMenuClick}
             aria-label={t('sidebar.openSettings')}

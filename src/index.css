@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './shell/styles/themes.css';
+@import './shell/styles/private-app.css';
 
 /* Exclude .claude/ config directory from Tailwind's class detection */
 @source not "../.claude";
