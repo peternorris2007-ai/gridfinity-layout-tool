@@ -582,17 +582,18 @@
     $('back').hidden = $('toJob').hidden = false; $('alone').hidden = true;
     $('addJob').textContent = host.addLabel; $('back').onclick = () => host.close();
     if (host.clients) { $('clientBox').hidden = false; $('back').textContent = 'Jobs'; $('clients').append(...host.clients.map((c) => new Option(c))); }
-    $('addJob').onclick = async () => {
+    const save = async (then) => {
       if (S.sample) { go('photo'); return toast('This is the sample drawer. Take a photo of the real one first.'); }
       const client = $('client').value.trim();
       if (host.clients && !client) { $('client').focus(); return toast('Type the name of the client first.'); }
-      const b = $('addJob'), s = S; b.disabled = true;
+      const s = S, busy = (on) => { $('addJob').disabled = $('addOpen').disabled = on; }; busy(true);
       try {
         const ok = await host.add({ client, name: s.name, layout: Core.toLayout(model()), photo: await photoForJob(), state: JSON.stringify(s) });
         if (!ok) return toast('The drawer could not be added. Try again.');
-        clearTimeout(draftT); await kv('readwrite', (o) => o.delete(DRAFT)); await kv('readwrite', (o) => o.delete(DRAFT + 'photo')); host.close();
-      } catch { toast('The drawer could not be added. Try again.'); } finally { b.disabled = false; }
+        clearTimeout(draftT); await kv('readwrite', (o) => o.delete(DRAFT)); await kv('readwrite', (o) => o.delete(DRAFT + 'photo')); await then();
+      } catch { toast('The drawer could not be added. Try again.'); } finally { busy(false); }
     };
+    $('addJob').onclick = () => save(() => host.close()); $('addOpen').onclick = () => save(() => host.openInTool());
   }
 
   // ---- moving between steps

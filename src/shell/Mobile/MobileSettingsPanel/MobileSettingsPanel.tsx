@@ -1,5 +1,5 @@
 import { useCallback, useState, Suspense } from 'react';
-import { GITHUB_REPO_URL } from '@/shared/constants/links';
+import { SOURCE_URL } from '@/shared/constants/privateApp';
 // Import stores directly to avoid circular dependency via barrel export
 import { useDrawerCeiling } from '@/shared/hooks/useDrawerCeiling';
 import { useDrawerSettings } from '@/shared/hooks/useDrawerSettings';
@@ -434,7 +434,7 @@ export function MobileSettingsPanel() {
           </a>
           <span>·</span>
           <a
-            href={GITHUB_REPO_URL}
+            href={SOURCE_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-content-tertiary"

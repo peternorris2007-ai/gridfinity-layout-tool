@@ -15,6 +15,7 @@ const ClientMode = lazyWithRetry(() => import('../ClientMode').then(namedExport(
 const PhotoPlanner = lazyWithRetry(() =>
   import('../PhotoPlanner').then(namedExport('PhotoPlanner'))
 );
+const PhotoReturn = lazyWithRetry(() => import('../PhotoReturn').then(namedExport('PhotoReturn')));
 const JobsDialog = lazyWithRetry(() => import('../JobsDialog').then(namedExport('JobsDialog')));
 
 /** Longer than a drag takes between two moves, so a job is not saved at every step. */
@@ -24,6 +25,7 @@ const SETTLE_MS = 1200;
 export function QuotingRoot() {
   const jobsOpen = useJobsStore((s) => s.open);
   const planner = useJobsStore((s) => s.planner);
+  const photoAsked = useJobsStore((s) => s.photoAsked);
   const clientModeOpen = useClientModeStore((s) => s.open);
   const { docs, loaded, status } = useStore(workspace.store);
   const layout = useLayoutStore((s) => s.layout);
@@ -53,6 +55,7 @@ export function QuotingRoot() {
   return (
     <Suspense fallback={null}>
       {jobsOpen && <JobsDialog />}
+      {photoAsked && <PhotoReturn />}
       {planner && <PhotoPlanner target={planner} />}
       {clientModeOpen && <ClientMode />}
     </Suspense>

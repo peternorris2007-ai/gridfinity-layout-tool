@@ -397,9 +397,9 @@ describe('Header', () => {
   });
 
   describe('fitting the header', () => {
-    it('shows the Print label and the tool labels only from xl, so the name keeps its room', () => {
+    it('shows the Print label and the tool labels only on wide screens, so the name keeps its room', () => {
       render(<Header {...defaultProps} />);
-      expect(screen.getByText('Print')).toHaveClass('hidden', 'xl:inline');
+      expect(screen.getByText('Print')).toHaveClass('hidden', 'min-[1440px]:inline');
       expect(screen.getByText('Layout')).toHaveClass('hidden', 'xl:inline');
     });
 

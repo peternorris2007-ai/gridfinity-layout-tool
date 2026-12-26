@@ -8,6 +8,7 @@ const files: Record<string, string> = {
   '/': '<html>app</html>',
   '/assets/app.js': 'code',
   '/manifest.webmanifest': '{}',
+  '/icons/drawer-192.png': 'gold',
 };
 
 const env = (overrides: Partial<Env> = {}): Env => ({
@@ -55,6 +56,15 @@ describe('private hosting worker', () => {
 
   it('leaves the home-screen manifest open', async () => {
     expect((await handleRequest(get('/manifest.webmanifest'), env())).status).toBe(200);
+  });
+
+  it.each([
+    '/favicon.ico',
+    '/apple-touch-icon.png',
+    '/icons/icon-192.png',
+    '/icons/drawer-192.png',
+  ])('answers %s with the app icon, signed in or not', async (path) => {
+    expect(await (await handleRequest(get(path), env())).text()).toBe('gold');
   });
 
   it('opens the app after signing in', async () => {

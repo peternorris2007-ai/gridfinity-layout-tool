@@ -25,7 +25,7 @@ beforeEach(async () => {
 
 describe('drawers planned from a photo', () => {
   it('adds one with its photo and opens it again', async () => {
-    expect(await addPlannedDrawer(jobId, null, planned('Forks'))).toBe(true);
+    expect(await addPlannedDrawer(jobId, null, planned('Forks'))).toEqual(drawers()[0]);
     const [drawer] = drawers();
     expect(drawer).toMatchObject({ name: 'Cutlery', figures: {} });
     const plan = await openPlan(jobId, drawer?.id ?? '');
@@ -44,9 +44,9 @@ describe('drawers planned from a photo', () => {
   });
 
   it('refuses a layout that cannot be read, and keeps no photo of it', async () => {
-    expect(await addPlannedDrawer(jobId, null, { ...planned('x'), layout: { bins: 1 } })).toBe(
-      false
-    );
+    expect(
+      await addPlannedDrawer(jobId, null, { ...planned('x'), layout: { bins: 1 } })
+    ).toBeNull();
     expect(drawers()).toEqual([]);
     expect(photos()).toEqual([]);
   });

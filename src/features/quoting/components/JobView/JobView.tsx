@@ -15,11 +15,11 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useToastStore } from '@/core/store/toast';
 import { useTranslation } from '@/i18n';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
-import { useLayoutSwitcher } from '@/shared/hooks/useLayoutSwitcher';
 import { formatMoney } from '../../engine/formatQuote';
 import type { PriceChannel } from '../../engine/rates';
 import { useJobQuote, useSentQuotes } from '../../hooks/useJobs';
-import { addOpenDrawer, layoutOfDrawer, openDrawerAsNew } from '../../jobs/drawerSync';
+import { useOpenDrawer } from '../../hooks/useOpenDrawer';
+import { addOpenDrawer } from '../../jobs/drawerSync';
 import { nextQuoteReference, type Job, type JobDrawer } from '../../jobs/job';
 import { deleteJob, keepQuote, removeDrawer, updateJob } from '../../jobs/jobActions';
 import type { JobQuoteDrawer } from '../../jobs/jobQuote';
@@ -136,7 +136,7 @@ export function JobView({ job, onBack, onClose }: JobViewProps) {
   const sent = useSentQuotes(job.id);
   const editor = useDrawerInEditor();
   const { activateLayout } = useLayoutActivation();
-  const { switchLayout } = useLayoutSwitcher();
+  const openDrawer = useOpenDrawer();
   const [removing, setRemoving] = useState<JobDrawer | null>(null);
   const [replacing, setReplacing] = useState<JobDrawer | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -158,11 +158,9 @@ export function JobView({ job, onBack, onClose }: JobViewProps) {
   const add = () => run(() => addOpenDrawer(job.id, activateLayout), text.addFailed);
 
   const open = async (drawer: JobDrawer) => {
-    const here = layoutOfDrawer(drawer.id);
-    // `switchLayout` reports its own failure. The job's version follows once it is open.
-    const ok = here
-      ? (await switchLayout(here)).ok
-      : await run(() => openDrawerAsNew(job.id, drawer, activateLayout), text.openFailed);
+    setBusy(true);
+    const ok = await openDrawer(job.id, drawer);
+    setBusy(false);
     if (ok) onClose();
   };
 

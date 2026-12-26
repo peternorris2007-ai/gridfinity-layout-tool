@@ -37,15 +37,15 @@ function fromDataUrl(url: string): Blob {
   return new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type: 'image/jpeg' });
 }
 
-/** Adds the drawer to the job, or puts it in the place of `drawerId`. False when it cannot be used. */
+/** Adds the drawer to the job, or puts it in the place of `drawerId`. Null when it cannot be used. */
 export async function addPlannedDrawer(
   jobId: string,
   drawerId: string | null,
   planned: PlannedDrawer
-): Promise<boolean> {
+): Promise<JobDrawer | null> {
   const jpeg = await toDataUrl(planned.photo);
   const job = findJob(jobId);
-  if (!job) return false;
+  if (!job) return null;
   const before = job.drawers.find((d) => d.id === drawerId);
   const name = clientProjectName(planned.name);
   // The planner is a page of its own: nothing of it may live on in the job.
@@ -57,15 +57,16 @@ export async function addPlannedDrawer(
     layout,
     figures: before?.figures ?? {},
   };
-  if (!layoutOf(drawer)) return false;
+  if (!layoutOf(drawer)) return null;
   const photoId = newPhotoId();
   await workspace.save(photoId, { kind: 'photo', jpeg });
-  await putDrawer(jobId, {
+  const saved = {
     ...drawer,
     plan: { photoId, state: planned.state, mark: fingerprint(drawer) },
-  });
+  };
+  await putDrawer(jobId, saved);
   if (before?.plan) await workspace.save(before.plan.photoId, null);
-  return true;
+  return saved;
 }
 
 /** Null when the photo cannot be fetched now. */

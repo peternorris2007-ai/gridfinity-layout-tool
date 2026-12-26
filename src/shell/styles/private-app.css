@@ -1,0 +1,54 @@
+/* Petrol, ivory and gold for the privately hosted copy (see scripts/privateApp.ts),
+   as in public/planner. The light theme and other accent colors stay as they are. */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-weight: 600;
+  font-display: swap;
+  src: url('/planner/fonts/cormorant-garamond-latin-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: Manrope;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/planner/fonts/manrope-latin-wght-normal.woff2') format('woff2');
+}
+
+html[data-private-app] {
+  --font-sans: Manrope, 'Inter Fallback', system-ui, sans-serif;
+}
+
+html[data-private-app]:not([data-theme='light']) {
+  --bg-primary: #081e22;
+  --bg-secondary: #0c2a2f;
+  --bg-elevated: #12383e;
+  --bg-hover: #17434a;
+  --bg-active: #1c4f57;
+  --border-subtle: #17434a;
+  --border-default: #24555c;
+  --border-strong: #37707a;
+  --text-primary: #f7f3ea;
+  --text-secondary: #c3d0cd;
+  --text-tertiary: #94aaa7;
+  --text-disabled: #6d8784;
+  --grid-bg: #0a2529;
+  --grid-cell: #12383e;
+  --grid-cell-hover: #17434a;
+  --staging-bg: #0c2a2f;
+  --staging-cell: #12383e;
+  --color-toast-default: rgba(18, 56, 62, 0.96);
+}
+
+html[data-private-app]:not([data-accent]),
+html[data-private-app][data-accent='amber'] {
+  --color-primary: #c9a45e;
+  --color-primary-hover: #ecd49a;
+  --text-on-accent: #081e22;
+}
+
+.private-app-name {
+  font:
+    600 1.25rem/1 'Cormorant Garamond',
+    Georgia,
+    serif;
+  white-space: nowrap;
+}

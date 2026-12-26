@@ -7,13 +7,16 @@ import { workspace } from '../../workspace/workspace';
 import { PhotoPlanner, type PlannerHost } from './PhotoPlanner';
 
 vi.mock('../../jobs/photoPlan', () => ({
-  addPlannedDrawer: vi.fn(() => Promise.resolve(true)),
+  addPlannedDrawer: vi.fn(() => Promise.resolve({ id: 'd-new', name: 'A' })),
   openPlan: vi.fn(() => Promise.resolve(null)),
 }));
 
 const hostOf = (): PlannerHost =>
   (screen.getByTitle('Plan a drawer from a photo') as unknown as { plannerHost: PlannerHost })
     .plannerHost;
+
+const openDrawer = vi.fn(() => Promise.resolve(true));
+vi.mock('../../hooks/useOpenDrawer', () => ({ useOpenDrawer: () => openDrawer }));
 
 beforeEach(() => workspace.load());
 
@@ -39,6 +42,20 @@ describe('PhotoPlanner', () => {
     host.close();
     const { jobId } = useJobsStore.getState();
     expect(findJob(jobId ?? '')?.client).toBe('New family');
+  });
+
+  it('goes on to the layout tool with the drawer just added, or to the job when that fails', async () => {
+    const { id } = await createJob('Example family');
+    const target = { jobId: id, drawerId: null };
+    useJobsStore.getState().openPlanner(target);
+    render(<PhotoPlanner target={target} />);
+    await hostOf().add({ name: 'A', layout: {}, photo: new Blob(), state: '{}', client: '' });
+    await hostOf().openInTool();
+    expect(openDrawer).toHaveBeenCalledWith(id, { id: 'd-new', name: 'A' });
+    expect(useJobsStore.getState()).toMatchObject({ open: false, planner: null });
+    openDrawer.mockResolvedValueOnce(false);
+    await hostOf().openInTool();
+    expect(useJobsStore.getState()).toMatchObject({ open: true, jobId: id });
   });
 
   it('goes back to the job when closed', () => {

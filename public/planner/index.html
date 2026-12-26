@@ -120,10 +120,11 @@
       <p class="note">Your client can drag the bins on one side and see their drawer change on the other. Nothing about tools or quotes shows there.</p>
       <div class="row grow"><button id="savePic" class="btn">Save the picture</button><button id="saveBoth" class="btn">Save before and after</button></div>
       <div id="toJob" hidden>
-        <h3>Price it</h3>
+        <h3>Save it for this client</h3>
         <label id="clientBox" for="client" hidden>Client<input id="client" list="clients" maxlength="120" autocomplete="off" placeholder="Name or project"></label><datalist id="clients"></datalist>
-        <button id="addJob" class="btn main wide"></button>
-        <p class="note">The drawer goes into the job with its photo, and its price into the total. You can change it here again, or finish it in the layout tool.</p>
+        <button id="addOpen" class="btn main wide">Save and open in the layout tool</button>
+        <button id="addJob" class="btn wide"></button>
+        <p class="note">Both save the drawer with its photo in the client's job, and add its price to the total. You can come back to this page from the layout tool.</p>
       </div>
       <div id="alone">
         <h3>Carry on in the layout tool</h3>

@@ -3,6 +3,7 @@ import { Collapsible } from '@/design-system';
 import { AboutGridfinity } from '@/shared/components/AboutGridfinity';
 import { useTranslation, useLocale } from '@/i18n';
 import { DOCS_URL } from '@/shared/constants/links';
+import { PRIVATE_APP } from '@/shared/constants/privateApp';
 import { learnHref } from '@/shell/Sidebar/learnLinks';
 
 /**
@@ -17,7 +18,7 @@ export function MobileAboutStrip() {
   const { locale } = useLocale();
   const binCount = useLayoutStore((state) => state.layout.bins.length);
 
-  if (binCount > 0) return null;
+  if (binCount > 0 || PRIVATE_APP) return null;
 
   return (
     <aside className="flex-shrink-0 px-4 py-2 border-t border-stroke-subtle bg-surface text-label leading-relaxed text-content-tertiary">

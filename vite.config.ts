@@ -2,7 +2,7 @@ import { defineConfig, type PluginOption, type Rolldown } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { PRIVATE_APP_MANIFEST } from './scripts/privateAppManifest';
+import { PRIVATE_APP_MANIFEST, privateApp } from './scripts/privateApp';
 import wasm from 'vite-plugin-wasm';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { fileURLToPath, URL } from 'node:url';
@@ -157,6 +157,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     versionPlugin(),
+    process.env.VITE_SELF_HOSTED === '1' && privateApp(),
     contentRoutesPlugin(),
     mediapipeAssetsPlugin(),
     minifyJsonAssets(),
