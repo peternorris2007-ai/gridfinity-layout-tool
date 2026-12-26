@@ -3,6 +3,7 @@
  * the quote tool shows costs and markups. See cloudflare/README.md.
  */
 import apiUnavailable from '../docker/self-hosted/503.json';
+import { handlePhotoReading, PHOTO_READING_PATH } from './photoReading';
 import { WORKSPACE_PATH } from './workspace';
 
 interface Fetcher {
@@ -12,6 +13,7 @@ interface Fetcher {
 export interface Env {
   ASSETS: Fetcher;
   SITE_PASSWORD?: string;
+  ANTHROPIC_API_KEY?: string;
   WORKSPACE?: { idFromName(name: string): unknown; get(id: unknown): Fetcher };
   LOGIN_LIMIT?: { limit(options: { key: string }): Promise<{ success: boolean }> };
 }
@@ -194,6 +196,12 @@ async function handleLogin(request: Request, env: Env, password: string): Promis
   });
 }
 
+function secured(from: Response): Response {
+  const response = new Response(from.body, from);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+  return response;
+}
+
 async function serveAsset(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   let asset = await env.ASSETS.fetch(request);
@@ -202,8 +210,7 @@ async function serveAsset(request: Request, env: Env): Promise<Response> {
   if (asset.status === 404 && request.headers.get('Accept')?.includes('text/html')) {
     asset = await env.ASSETS.fetch(new Request(new URL('/', url), request));
   }
-  const response = new Response(asset.body, asset);
-  for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+  const response = secured(asset);
   response.headers.set(
     'Cache-Control',
     asset.ok && url.pathname.startsWith('/assets/')
@@ -231,10 +238,10 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
   if (secondsLeft === 0) return loginPage(url.pathname + url.search, '', 401);
 
   if (env.WORKSPACE && `${url.pathname}/`.startsWith(`${WORKSPACE_PATH}/`)) {
-    const stored = await env.WORKSPACE.get(env.WORKSPACE.idFromName('main')).fetch(request);
-    const response = new Response(stored.body, stored);
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
-    return response;
+    return secured(await env.WORKSPACE.get(env.WORKSPACE.idFromName('main')).fetch(request));
+  }
+  if (url.pathname === PHOTO_READING_PATH) {
+    return secured(await handlePhotoReading(request, env.ANTHROPIC_API_KEY));
   }
 
   if (url.pathname.startsWith('/api/')) {

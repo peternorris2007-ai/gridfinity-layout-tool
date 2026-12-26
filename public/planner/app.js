@@ -530,30 +530,24 @@
   }
   $('toSample').onclick = () => { loadSample(); go('photo'); };
 
-  // ---- asking Claude
-  let sample = null, stop = null;
-  async function ask(text, prompt, images) {
-    stop = new AbortController(); $('busyText').textContent = text; $('busy').hidden = false; $('busyStop').focus();
-    try { return await sample.json(prompt, { signal: stop.signal, modelTier: 'complex', ...(images && { images }) }); }
-    catch (e) {
-      if (e?.code === 'cancelled') return null;
-      if (/not_granted|disabled|not_declared|images_unavailable/.test(e?.code || '')) { $('find').hidden = true; toast('Claude is not available here, so place the marks by hand.'); }
-      else toast(e?.code === 'rate_limited' ? 'Claude is busy or your limit is reached. Try again later, or carry on by hand.' : 'Claude could not finish that. Try again, or carry on by hand.');
-      return null;
-    } finally { $('busy').hidden = true; }
+  // ---- reading the contents from the photo, with the Worker in cloudflare/photoReading.ts
+  let stop = null;
+  const WHY = { key: 'Photo reading is not set up right: the key was refused. Carry on by hand for now.', credit: 'The Claude credit is used up. Top it up, or carry on by hand.', busy: 'Claude is busy. Try again in a minute, or carry on by hand.' };
+  async function ask(body) {
+    stop = new AbortController(); $('busyText').textContent = 'Looking at what is in the drawer…'; $('busy').hidden = false; $('busyStop').focus();
+    try {
+      const r = await fetch('/api/photo-contents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal }), answer = await r.json().catch(() => ({}));
+      if (r.ok) return answer;
+      toast(WHY[answer.error] || 'The photo could not be read. Try again, or carry on by hand.');
+    } catch { if (!stop.signal.aborted) toast('No connection. Try again later, or carry on by hand.'); } finally { $('busy').hidden = true; }
+    return null;
   }
   $('busyStop').onclick = () => stop?.abort();
   const cleanItems = (list) => (Array.isArray(list) ? list : []).slice(0, 24).map((i) => ({ label: String(i?.label ?? '').slice(0, 24), length: Math.min(700, Math.max(40, +i?.length_mm || 0)), width: Math.min(500, Math.max(40, +i?.width_mm || 0)) })).filter((i) => i.label);
-  const ITEMS = 'Each item is one storage bin: {"label": short name of at most 24 characters, "length_mm": inside length the bin needs for its longest item, "width_mm": inside width needed to hold that many side by side or stacked sensibly}. Group identical things in one bin, order by how often they are used, and use typical real sizes (a dinner fork is about 200 mm, a table knife 235, a teaspoon 140; a row of 6 to 8 nested forks needs about 75 mm of width).';
   async function find() {
     if (!M) { toast(S.error); return $('inW').focus(); }
     const c = document.createElement('canvas'), k = Math.min(1, 1500 / Math.max(S.img.w, S.img.h)); c.width = S.img.w * k; c.height = S.img.h * k; c.getContext('2d').drawImage(photo, 0, 0, c.width, c.height);
-    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92)), mine = S, size = `${mm(M.W)} mm wide, ${mm(M.D)} mm deep (front to back) and ${mm(S.H)} mm high`;
-    const r = await ask('Looking at what is in the drawer…', `This photo shows an open drawer and what it holds. The drawer is ${size} inside. ${typedBoth() ? 'These sizes were measured by hand' : 'These sizes are estimates'}: use them as the scale to judge how big the things in it are.
-Find:
-1. "items": the storage bins that would hold everything you can see in the drawer. ${ITEMS} Judge lengths against the drawer itself, not only from typical sizes. Name things as the person would, and leave out the tape measure and any existing tray. Use [] if the drawer is empty. All bins together must fit the drawer floor.
-2. "corners": the four inside corners of the drawer at the top edge of its walls, as [x, y] in thousandths of the image width and height from the top left, in the order front-left, front-right, back-right, back-left. The front is the side with the drawer's front panel and handle, usually nearest the bottom of the photo. Use null if the drawer's corners cannot be made out.
-Reply with only JSON: {"items": [...], "corners": [[x,y],[x,y],[x,y],[x,y]]}.`, [blob]);
+    const mine = S, r = await ask({ jpeg: c.toDataURL('image/jpeg', 0.88).split(',')[1], width: mm(M.W), depth: mm(M.D), height: mm(S.H), measured: typedBoth() });
     if (!r || S !== mine) return;
     const pt = (p) => Array.isArray(p) && p.length === 2 && p.every((v) => Number.isFinite(+v)) ? [Math.min(1000, Math.max(0, +p[0])) / 1000 * S.img.w, Math.min(1000, Math.max(0, +p[1])) / 1000 * S.img.h] : null;
     const cs = Array.isArray(r.corners) && r.corners.length === 4 ? r.corners.map(pt) : [], seen = cs.length === 4 && cs.every(Boolean) && Core.convex(cs);
@@ -566,13 +560,7 @@ Reply with only JSON: {"items": [...], "corners": [[x,y],[x,y],[x,y],[x,y]]}.`, 
     toast((items.length ? `Found: ${items.map((i) => i.label).join(', ')}. ` : 'No contents found, so add them in the next step. ') + (seen ? 'Check that the gold frame sits on the corners.' : 'Drag the gold frame onto the corners yourself.'));
   }
   $('find').onclick = find;
-  $('askGo').onclick = async () => {
-    const t = $('wants').value.trim(); if (!t) return $('wants').focus(); if (!M) return toast(S.error);
-    const mine = S, r = await ask('Working out the bins…', `Plan the storage bins for a drawer that is ${mm(M.W)} mm wide, ${mm(M.D)} mm deep and ${mm(S.H)} mm high inside. The person says it must hold:\n<contents>\n${t.slice(0, 1500)}\n</contents>\n${ITEMS} All bins together must fit the drawer floor. Reply with only a JSON array of items.`);
-    const items = cleanItems(r); if (S !== mine || !r) return;
-    if (!items.length) return toast('Claude did not suggest any bins. Try describing the contents differently.');
-    useItems(items);
-  };
+  fetch('/api/photo-contents').then((r) => r.json()).then((a) => { $('find').hidden = a.ready !== true; }, () => {});
 
   // ---- the working drawer is kept in this browser, one for each job or drawer it was opened from
   const idb = new Promise((res) => { try { const r = indexedDB.open('drawer-mockup', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } });
