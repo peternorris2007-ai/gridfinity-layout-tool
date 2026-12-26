@@ -156,7 +156,7 @@ export function drawerPlanSvg(layout: Layout, { numbers: numbered = true } = {})
     const labelSize = label ? Math.min(font, span / (label.length * 0.6)) : 0;
     const showLabel = labelSize >= font * (numbered ? 0.45 : 0.7);
     if (!numbered) {
-      const ink = isLight(color) ? '#241c1c' : '#f6efeb';
+      const ink = isLight(color) ? '#0c2a2f' : '#f6efeb';
       parts.push(
         `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${color}"/>`,
         showLabel
@@ -196,57 +196,56 @@ export function drawerPlanSvg(layout: Layout, { numbers: numbered = true } = {})
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad * 0.2} ${width + pad * 1.2} ${depth + pad * 1.2}" role="img" aria-label="Drawer plan">${parts.join('')}</svg>`;
 }
 
-/** The bordeaux and stone look of the client screens, on white paper. */
+/** The petrol and gold look of the client screens, on white paper. */
 const STYLES = `
-@font-face { font-family: Marcellus; src: url(/planner/fonts/marcellus-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: "Hanken Grotesk"; font-weight: 400; src: url(/planner/fonts/hanken-grotesk-latin-400-normal.woff2) format("woff2"); }
-@font-face { font-family: "Hanken Grotesk"; font-weight: 500 600; src: url(/planner/fonts/hanken-grotesk-latin-500-normal.woff2) format("woff2"); }
+@font-face { font-family: "Cormorant Garamond"; font-weight: 600; src: url(/planner/fonts/cormorant-garamond-latin-600-normal.woff2) format("woff2"); }
+@font-face { font-family: Manrope; font-weight: 200 800; src: url(/planner/fonts/manrope-latin-wght-normal.woff2) format("woff2"); }
 @page { size: A4 portrait; margin: 18mm 18mm 20mm; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #fff; }
-body { font-family: "Hanken Grotesk", Helvetica, Arial, sans-serif; color: #241c1c; font-size: 10pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12mm; padding-bottom: 8mm; border-bottom: 1px solid #4a1620; }
-.biz-name, .doc-title, .project, .totals .grand td { font-family: Marcellus, Georgia, serif; font-weight: 400; }
-.biz-name { font-size: 21pt; line-height: 1.15; color: #4a1620; }
-.biz-contact { color: #6b5f5c; font-size: 9pt; margin-top: 2mm; }
+body { font-family: Manrope, Helvetica, Arial, sans-serif; color: #0c2a2f; font-size: 9.5pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12mm; padding-bottom: 8mm; border-bottom: 1px solid #a8823f; }
+.biz-name, .doc-title, .project, .totals .grand td { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; }
+.biz-name { font-size: 26pt; line-height: 1.05; color: #0c2a2f; }
+.biz-contact { color: #4d6568; font-size: 9pt; margin-top: 2mm; }
 .doc { text-align: right; }
-.doc-title { font-size: 21pt; line-height: 1.15; }
+.doc-title { color: #8a6420; font-size: 26pt; line-height: 1.05; }
 .doc dl { display: grid; grid-template-columns: auto auto; gap: 0.5mm 5mm; margin: 2.5mm 0 0; font-size: 9pt; }
-.doc dt { color: #6b5f5c; } .doc dd { margin: 0; }
+.doc dt { color: #4d6568; } .doc dd { margin: 0; }
 .for { margin: 9mm 0 6mm; }
-.project { font-size: 17pt; line-height: 1.25; }
-.subtitle { color: #6b5f5c; }
+.project { font-size: 21pt; line-height: 1.25; }
+.subtitle { color: #4d6568; }
 figure { margin: 0 0 9mm; break-inside: avoid; }
 figure svg { display: block; width: 100%; max-height: 88mm; }
-figcaption { font-size: 8.5pt; color: #6b5f5c; margin-top: 2mm; text-align: center; }
-.drawer { fill: #f5f2ef; stroke: #b9aea8; stroke-width: 1; }
+figcaption { font-size: 8.5pt; color: #4d6568; margin-top: 2mm; text-align: center; }
+.drawer { fill: #f7f3ea; stroke: #a9b8b8; stroke-width: 1; }
 .bin { stroke-width: 1; }
-.badge { fill: #4a1620; }
+.badge { fill: #0c2a2f; }
 .num { fill: #fff; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
-.label { fill: #241c1c; text-anchor: middle; dominant-baseline: central; font-weight: 500; }
-.dim { stroke: #b9aea8; stroke-width: 0.8; }
-.dimtext { fill: #6b5f5c; text-anchor: middle; dominant-baseline: central; }
+.label { fill: #0c2a2f; text-anchor: middle; dominant-baseline: central; font-weight: 500; }
+.dim { stroke: #a9b8b8; stroke-width: 0.8; }
+.dimtext { fill: #4d6568; text-anchor: middle; dominant-baseline: central; }
 table { width: 100%; border-collapse: collapse; }
-th { text-align: left; font-size: 9pt; color: #6b5f5c; font-weight: 400; padding: 2mm; border-bottom: 1px solid #4a1620; }
-td { padding: 1.8mm 2mm; border-bottom: 1px solid #e6dfda; vertical-align: top; }
+th { text-align: left; font-size: 9pt; color: #4d6568; font-weight: 400; padding: 2mm; border-bottom: 1px solid #a8823f; }
+td { padding: 1.8mm 2mm; border-bottom: 1px solid #e3dccb; vertical-align: top; }
 tr { break-inside: avoid; }
-.n { width: 8mm; color: #6b5f5c; }
+.n { width: 8mm; color: #4d6568; }
 .r { text-align: right; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
 .part { break-before: page; }
 .part figure { margin-bottom: 5mm; }
 .part figure svg { max-height: 70mm; }
 .part td { padding: 1mm 2mm; }
-.part h2 { font-family: Marcellus, Georgia, serif; font-weight: 400; font-size: 15pt; margin: 0 0 4mm; }
+.part h2 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 600; font-size: 19pt; margin: 0 0 4mm; }
 .sum td { border-bottom: 0; font-weight: 500; }
 .totals { margin: 6mm 0 0 auto; width: 92mm; break-inside: avoid; }
 .totals td { border: 0; padding: 1.2mm 2mm; }
-.totals .grand td { border-top: 1px solid #4a1620; border-bottom: 0; padding-top: 3mm; font-size: 15pt; color: #4a1620; }
+.totals .grand td { border-top: 1px solid #a8823f; border-bottom: 0; padding-top: 3mm; font-size: 19pt; color: #0c2a2f; }
 .totals.brief { width: 100%; }
-.brief td { border-bottom: 1px solid #e6dfda; padding: 2.6mm 2mm; }
-.note { margin-top: 9mm; color: #6b5f5c; font-size: 9pt; break-inside: avoid; }
+.brief td { border-bottom: 1px solid #e3dccb; padding: 2.6mm 2mm; }
+.note { margin-top: 9mm; color: #4d6568; font-size: 9pt; break-inside: avoid; }
 .terms { margin-top: 5mm; font-size: 9pt; break-inside: avoid; }
 .terms h3 { font-size: 9pt; font-weight: 500; margin: 0 0 1mm; }
-.foot { margin-top: 10mm; padding-top: 4mm; border-top: 1px solid #e6dfda; text-align: center; font-size: 8.5pt; color: #6b5f5c; }
+.foot { margin-top: 10mm; padding-top: 4mm; border-top: 1px solid #e3dccb; text-align: center; font-size: 8.5pt; color: #4d6568; }
 `;
 
 /** The drawer's lines in the order its plan is numbered. */

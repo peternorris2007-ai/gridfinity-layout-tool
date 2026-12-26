@@ -123,4 +123,22 @@ describe('workspace', () => {
     await after.sync();
     expect(s.docs.get('job-1')?.body).toEqual({ v: 2 });
   });
+
+  it('keeps a photo online only, and can still read and delete it from any device', async () => {
+    const s = server();
+    const tablet = device(s.remote);
+    const mac = device(s.remote);
+    await tablet.save('photo-1', { jpeg: 'x' });
+    expect(await tablet.read('photo-1')).toEqual({ jpeg: 'x' });
+    await tablet.sync();
+    await mac.sync();
+    expect(tablet.store.getState()).toMatchObject({ docs: {}, pending: false });
+    expect(await tablet.read('photo-1')).toEqual({ jpeg: 'x' });
+    expect(await mac.read('photo-1')).toEqual({ jpeg: 'x' });
+    await mac.save('photo-1', null);
+    await mac.sync();
+    await tablet.sync();
+    expect(s.docs.get('photo-1')).toMatchObject({ deleted: true });
+    expect(await tablet.read('photo-1')).toBeNull();
+  });
 });

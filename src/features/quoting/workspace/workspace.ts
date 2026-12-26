@@ -35,8 +35,21 @@ export interface Workspace {
   load(): Promise<void>;
   /** Saves here at once and sends soon after. Null deletes. */
   save(id: string, body: unknown): Promise<void>;
+  /** The content of a document that is not in `docs`, such as a photo. Null when it cannot be had now. */
+  read(id: string): Promise<unknown>;
   sync(): Promise<void>;
 }
+
+/** Too big to hold on every device: once sent, only the server keeps the content. As in the Worker. */
+const LAZY_ID = /^photo-/;
+const lazyStub = (id: string, rev: number): StoredDoc => ({
+  id,
+  body: null,
+  rev,
+  synced: null,
+  dirty: false,
+  lazy: true,
+});
 
 const SEND_DELAY_MS = 1500;
 const MAX_CONFLICT_ROUNDS = 5;
@@ -73,7 +86,7 @@ export function createWorkspace(
   };
 
   const keep = async (doc: StoredDoc): Promise<void> => {
-    if (doc.body === null && !doc.dirty) {
+    if (doc.body === null && !doc.dirty && !doc.lazy) {
       docs.delete(doc.id);
       await db.remove(doc.id);
     } else {
@@ -84,10 +97,13 @@ export function createWorkspace(
 
   /** Takes in a document from the server, merged with any edit made here. */
   const accept = async (theirs: RemoteDoc): Promise<void> => {
-    if (theirs.lazy) return;
     const body = theirs.deleted ? null : (theirs.body ?? null);
     const mine = docs.get(theirs.id);
     if (mine && mine.rev >= theirs.rev) return;
+    if (LAZY_ID.test(theirs.id) && !theirs.deleted) {
+      // Never edited, only written once and deleted, so there is nothing to merge.
+      return keep(mine?.dirty ? { ...mine, rev: theirs.rev } : lazyStub(theirs.id, theirs.rev));
+    }
     const settled = { id: theirs.id, body, rev: theirs.rev, synced: body, dirty: false };
     if (!mine?.dirty) return keep(settled);
     // A deletion never wins over work done on the other side.
@@ -107,6 +123,7 @@ export function createWorkspace(
         const now = docs.get(id) ?? doc;
         // An edit made while this one was on its way still has to go.
         const dirty = !same(now.body, doc.body);
+        if (LAZY_ID.test(id) && doc.body !== null && !dirty) return keep(lazyStub(id, result.rev));
         return keep({ id, body: now.body, rev: result.rev, synced: doc.body, dirty });
       }
       await accept(result.current);
@@ -180,7 +197,7 @@ export function createWorkspace(
   const save = async (id: string, body: unknown): Promise<void> => {
     await load();
     const old = docs.get(id);
-    if (same(old?.body ?? null, body)) return;
+    if (!old?.lazy && same(old?.body ?? null, body)) return;
     const doc = {
       id,
       body,
@@ -196,7 +213,14 @@ export function createWorkspace(
     timer = setTimeout(() => void sync(), SEND_DELAY_MS);
   };
 
-  return { store, load, save, sync };
+  const read = async (id: string): Promise<unknown> => {
+    await load();
+    const here = docs.get(id)?.body;
+    if (here !== undefined && here !== null) return here;
+    return (await remote.read(id).catch(() => null))?.body ?? null;
+  };
+
+  return { store, load, save, read, sync };
 }
 
 export const workspace = createWorkspace(workspaceDb, workspaceRemote);

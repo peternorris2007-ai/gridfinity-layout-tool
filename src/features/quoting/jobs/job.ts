@@ -12,6 +12,16 @@ export interface JobDrawer {
   /** The layout as its export file has it, `linkedDesigns` included. */
   readonly layout: Readonly<Record<string, unknown>>;
   readonly figures: LayoutFigures;
+  /** For a drawer planned from a photo. */
+  readonly plan?: DrawerPlan;
+}
+
+export interface DrawerPlan {
+  readonly photoId: string;
+  /** The planner's own state. */
+  readonly state: string;
+  /** Fingerprint of the drawer as the planner made it. */
+  readonly mark: string;
 }
 
 export interface Job {
@@ -44,22 +54,33 @@ const JOB_ID = /^job-/;
 const QUOTE_ID = /^quote-/;
 
 export const newJobId = (): string => `job-${generateUUID()}`;
+export const newPhotoId = (): string => `photo-${generateUUID()}`;
 export const newQuoteId = (): string => `quote-${generateUUID()}`;
 
 const isFields = (v: unknown): v is Fields =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown): string => (typeof v === 'string' ? v : '');
 
+function readPlan(value: unknown): DrawerPlan | undefined {
+  if (!isFields(value) || typeof value.photoId !== 'string' || typeof value.state !== 'string') {
+    return undefined;
+  }
+  return { photoId: value.photoId, state: value.state, mark: text(value.mark) };
+}
+
 function readDrawer(value: unknown): JobDrawer[] {
   if (!isFields(value) || typeof value.id !== 'string' || !isFields(value.layout)) return [];
+  const { plan: rawPlan, ...rest } = value;
+  const plan = readPlan(rawPlan);
   // Fields written by a newer version of the tool stay.
   return [
     {
-      ...value,
+      ...rest,
       id: value.id,
       name: text(value.name),
       layout: value.layout,
       figures: sanitizeFiguresByRow(value.figures),
+      ...(plan ? { plan } : {}),
     },
   ];
 }

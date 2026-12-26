@@ -1,31 +1,29 @@
-/* The look every client-facing screen shares with the planner: bordeaux, ivory and gold. */
+/* The look every client-facing screen shares with the planner: petrol, ivory and gold. */
 @font-face {
-  font-family: Marcellus;
+  font-family: 'Cormorant Garamond';
+  font-weight: 600;
   font-display: swap;
-  src: url('/planner/fonts/marcellus-latin-400-normal.woff2') format('woff2');
+  src: url('/planner/fonts/cormorant-garamond-latin-600-normal.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Hanken Grotesk';
-  font-weight: 400;
+  font-family: Manrope;
+  font-weight: 200 800;
   font-display: swap;
-  src: url('/planner/fonts/hanken-grotesk-latin-400-normal.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'Hanken Grotesk';
-  font-weight: 500 600;
-  font-display: swap;
-  src: url('/planner/fonts/hanken-grotesk-latin-500-normal.woff2') format('woff2');
+  src: url('/planner/fonts/manrope-latin-wght-normal.woff2') format('woff2');
 }
 
 .client-mode {
-  --client-text: #f6efeb;
-  --client-soft: #d9c5c2;
-  --client-line: rgb(246 239 235 / 0.2);
-  --client-gold: #f6d9a0;
-  background: radial-gradient(90% 80% at 38% 42%, #4a1f2a, #2a0f16 78%);
+  --client-text: #f7f3ea;
+  --client-soft: #afc2bf;
+  --client-line: #24555c;
+  --client-gold: #c9a45e;
+  --client-gold-light: #ecd49a;
+  --client-deep: #081e22;
+  --client-on-gold: #0c2a2f;
+  background: radial-gradient(90% 80% at 38% 42%, #1a4d54, #0c2a2f 60%, #081e22);
   color: var(--client-text);
   font:
-    400 17px/1.5 'Hanken Grotesk',
+    400 16px/1.5 Manrope,
     sans-serif;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
     env(safe-area-inset-left);
@@ -43,12 +41,12 @@
 .client-mode-brand,
 .client-mode-side h1,
 .client-mode-total {
-  font-family: Marcellus, serif;
-  font-weight: 400;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 600;
 }
 
 .client-mode-brand {
-  font-size: 22px;
+  font-size: 28px;
 }
 
 .client-mode-main {
@@ -96,8 +94,9 @@
   left: clamp(20px, 3vw, 44px);
   padding: 0;
   border-color: var(--client-line);
-  border-radius: 2px;
-  background: #2a0f16;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--client-deep);
 }
 
 .client-mode .client-mode-switch button {
@@ -107,13 +106,14 @@
   background: none;
   box-shadow: none;
   color: var(--client-soft);
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .client-mode .client-mode-switch button[aria-checked='true'],
 .client-mode .client-mode-switch button[aria-pressed='true'] {
-  box-shadow: inset 0 -2px var(--client-gold);
-  color: var(--client-text);
+  background: var(--client-gold);
+  color: var(--client-on-gold);
 }
 
 .client-mode-plan {
@@ -127,11 +127,11 @@
 }
 
 .client-mode-plan .drawer {
-  fill: #efeae6;
+  fill: #f7f3ea;
 }
 
 .client-mode-plan .label {
-  fill: #241c1c;
+  fill: #0c2a2f;
   text-anchor: middle;
   dominant-baseline: central;
   font-weight: 500;
@@ -179,20 +179,23 @@
 
 .client-mode .client-mode-drawers button[aria-pressed='true'] {
   box-shadow: inset 0 -2px var(--client-gold);
-  color: var(--client-text);
+  color: var(--client-gold-light);
 }
 
 .client-mode-side h1 {
-  font-size: clamp(28px, 3vw, 40px);
-  line-height: 1.15;
+  font-size: clamp(34px, 3.6vw, 48px);
+  line-height: 1.05;
   margin-bottom: 10px;
   overflow-wrap: anywhere;
 }
 
 .client-mode-side h2 {
   margin-top: 32px;
-  color: var(--client-soft);
-  font-weight: 400;
+  color: var(--client-gold);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
 }
 
 .client-mode-side li {
@@ -213,8 +216,9 @@
 }
 
 .client-mode-total {
-  font-size: clamp(32px, 3.4vw, 44px);
+  font-size: clamp(40px, 4vw, 54px);
   line-height: 1.2;
+  color: var(--client-gold-light);
   font-variant-numeric: lining-nums;
 }
 
@@ -222,15 +226,16 @@
   width: 100%;
   min-height: 48px;
   margin-top: 24px;
-  border: 1px solid var(--client-soft);
-  border-radius: 2px;
+  border: 1px solid var(--client-gold);
+  border-radius: 99px;
   background: none;
-  color: var(--client-text);
-  font-size: 17px;
+  color: var(--client-gold-light);
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .client-mode .client-mode-button:hover {
-  background: rgb(246 239 235 / 0.1);
+  background: rgb(201 164 94 / 0.14);
 }
 
 .client-mode .client-mode-quiet {
