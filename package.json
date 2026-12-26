@@ -26,6 +26,7 @@
   "scripts": {
     "dev": "pnpm run build:content && pnpm run build:en-locale && pnpm run build:agent-server && vite",
     "build": "pnpm run build:content && pnpm run build:en-locale && pnpm run build:agent-server && tsgo -b && vite build && tsx scripts/build-route-entries.ts && pnpm run docs:build && pnpm run docs:llms && tsx scripts/copy-docs.ts",
+    "build:hosted": "VITE_SELF_HOSTED=1 pnpm run build && find dist -name '*.map' -delete",
     "build:content": "tsx scripts/build-content.ts",
     "gen:seo-images": "tsx scripts/gen-seo-images.ts",
     "gen:webp": "tsx scripts/gen-webp-variants.ts",
