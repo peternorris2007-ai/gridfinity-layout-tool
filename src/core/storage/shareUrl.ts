@@ -47,11 +47,21 @@ export function encodeLayoutForURL(layout: Layout): string {
   return compressed.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+export interface DecodedShare {
+  layout: Layout | null;
+  errors: string[];
+  /**
+   * The link's raw JSON, for `restoreEmbeddedDesigns`: validation drops the
+   * `linkedDesigns` a link can carry, and the bins name them by id.
+   */
+  json?: string;
+}
+
 /**
  * Decode a layout from URL-encoded string.
  * Returns the layout or null if invalid.
  */
-export function decodeLayoutFromURL(encoded: string): { layout: Layout | null; errors: string[] } {
+export function decodeLayoutFromURL(encoded: string): DecodedShare {
   try {
     // Restore base64 from URL-safe version
     let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
@@ -61,7 +71,7 @@ export function decodeLayoutFromURL(encoded: string): { layout: Layout | null; e
     }
 
     const json = decompressString(base64);
-    return importLayoutJSON(json);
+    return { ...importLayoutJSON(json), json };
   } catch (e) {
     return { layout: null, errors: [`Failed to decode URL: ${(e as Error).message}`] };
   }
@@ -112,7 +122,7 @@ export function getPlanLinkFromURL(): string | null {
   return hash.startsWith(PLAN_HASH) ? hash.slice(PLAN_HASH.length) : null;
 }
 
-export function getSharedLayoutFromURL(): { layout: Layout | null; errors: string[] } | null {
+export function getSharedLayoutFromURL(): DecodedShare | null {
   if (typeof window === 'undefined') return null;
 
   const hash = window.location.hash;

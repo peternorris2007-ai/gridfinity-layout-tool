@@ -41,6 +41,7 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [archivePreview, setArchivePreview] = useState<ArchivePreview | null>(null);
   const [validLayout, setValidLayout] = useState<Layout | null>(null);
+  const [shareJson, setShareJson] = useState<string | null>(null);
   const [validArchive, setValidArchive] = useState<LayoutArchive | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -52,6 +53,7 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
       setPreview(null);
       setArchivePreview(null);
       setValidLayout(null);
+      setShareJson(null);
       setValidArchive(null);
 
       if (!text.trim()) return;
@@ -69,6 +71,7 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
             binCount: result.layout.bins.length,
           });
           setValidLayout(result.layout);
+          setShareJson(result.json ?? null);
         } else {
           setErrors(result.errors);
         }
@@ -160,10 +163,13 @@ export function ImportView({ onImport, onImportArchive, onCancel }: ImportViewPr
 
     // Restore embedded designs if present in the raw JSON
     const { restoreEmbeddedDesigns } = await import('@/core/storage');
-    const { layout: updatedLayout } = await restoreEmbeddedDesigns(jsonText, validLayout);
+    const { layout: updatedLayout } = await restoreEmbeddedDesigns(
+      shareJson ?? jsonText,
+      validLayout
+    );
 
     onImport(updatedLayout);
-  }, [validLayout, jsonText, onImport]);
+  }, [validLayout, shareJson, jsonText, onImport]);
 
   const handleImportArchive = useCallback(() => {
     if (!validArchive || !onImportArchive) return;
