@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createDefaultLayout, STAGING_ID } from '@/core/constants';
+import { useClientModeStore } from '@/core/store/clientMode';
 import { useLayoutStore } from '@/core/store/layout';
 import type { Bin } from '@/core/types';
 import { useQuotingStore } from '../../store/quotingStore';
@@ -49,5 +50,14 @@ describe('QuoteDialog', () => {
     expect(screen.getByText('Net profit')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('tab', { name: 'Rates' }));
     expect(screen.getByText('Reset to default rates')).toBeInTheDocument();
+  });
+
+  it('hands over to client mode and closes', async () => {
+    const onClose = vi.fn();
+    render(<QuoteDialog open onClose={onClose} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Show client' }));
+    expect(useClientModeStore.getState().open).toBe(true);
+    expect(onClose).toHaveBeenCalled();
+    useClientModeStore.getState().setOpen(false);
   });
 });

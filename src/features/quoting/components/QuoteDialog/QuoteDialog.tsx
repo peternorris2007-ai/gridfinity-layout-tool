@@ -3,6 +3,7 @@ import { Button, CopyButton, Dialog, SegmentedControl, Switch, Tabs } from '@/de
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import { useViewStore } from '@/core/store/view';
+import { useClientModeStore } from '@/core/store/clientMode';
 import { useTranslation } from '@/i18n';
 import { useQuote } from '../../hooks/useQuote';
 import {
@@ -12,7 +13,10 @@ import {
 } from '../../engine/formatQuote';
 import type { PriceChannel } from '../../engine/rates';
 import { useQuotingStore } from '../../store/quotingStore';
+import { QUOTING_TEXT } from '../../text';
+import { enterFullscreen } from '../../utils/fullscreen';
 import { buildPriceList, priceListMarkdown } from '../../utils/priceList';
+import { clientProjectName } from '../../utils/clientContents';
 import { clientQuoteHtml, quoteReference } from '../../utils/clientQuoteDocument';
 import { printDocument } from '../../utils/printDocument';
 import { buildShoppingList, shoppingListMarkdown } from '../../utils/shoppingList';
@@ -83,7 +87,10 @@ export function QuoteDialog({ open = true, onClose = closeQuote }: QuoteDialogPr
     if (tab === 'priceList')
       return priceListMarkdown(priceList, rates.currencySymbol, date, formatMoney);
     return tab === 'client'
-      ? clientQuoteMarkdown(quote, rates, meta)
+      ? clientQuoteMarkdown(quote, rates, {
+          ...meta,
+          layoutName: clientProjectName(layoutName),
+        })
       : internalBreakdownMarkdown(quote, rates, meta);
   };
   const canCopy = tab === 'priceList' || (!empty && tab !== 'rates');
@@ -91,8 +98,14 @@ export function QuoteDialog({ open = true, onClose = closeQuote }: QuoteDialogPr
   const savePdf = () =>
     printDocument(
       clientQuoteHtml({ quote, rates, layout, business, date, channel }),
-      `Quote ${quoteReference(layoutName, date)} - ${layoutName}`
+      `Quote ${quoteReference(layoutName, date)} - ${clientProjectName(layoutName)}`
     );
+
+  const showClient = () => {
+    enterFullscreen();
+    useClientModeStore.getState().setOpen(true);
+    onClose();
+  };
 
   return (
     <Dialog.Root open={open} onClose={onClose} size="5xl" height="fixed" fullScreen="mobile">
@@ -135,7 +148,11 @@ export function QuoteDialog({ open = true, onClose = closeQuote }: QuoteDialogPr
                 channel={channel}
                 rates={rates}
                 source={source}
-                onSlicerFigures={(rowKey, figures) => setSlicerFigures(layoutName, rowKey, figures)}
+                onSlicerFigures={(rowKey, figures) => {
+                  const stored = source.rows.find((r) => r.key === rowKey)?.slicerKey;
+                  if (stored && stored !== rowKey) setSlicerFigures(layoutName, stored, null);
+                  setSlicerFigures(layoutName, rowKey, figures);
+                }}
               />
             )}
           </Tabs.Panel>
@@ -182,6 +199,11 @@ export function QuoteDialog({ open = true, onClose = closeQuote }: QuoteDialogPr
                 label={t('quoting.copy')}
                 copiedLabel={t('quoting.copied')}
               />
+            )}
+            {!empty && (
+              <Button variant="secondary" size="sm" onClick={showClient}>
+                {QUOTING_TEXT.client.show}
+              </Button>
             )}
             {tab === 'client' && !empty && (
               <Button variant="primary" size="sm" onClick={savePdf}>

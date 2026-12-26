@@ -52,7 +52,25 @@ function html(layout: Layout, business = DEFAULT_BUSINESS_DETAILS): string {
   });
 }
 
+describe('drawerPlanSvg for a client', () => {
+  it('has labels and the measured size but no item numbers', () => {
+    const base = layoutWith([{ label: 'Spoons' }]);
+    const layout = {
+      ...base,
+      drawer: { ...base.drawer, measuredMm: { width: 520, depth: 470 } },
+    } as Layout;
+    const svg = drawerPlanSvg(layout, { numbers: false });
+    expect(svg).toContain('Spoons');
+    expect(svg).toContain('520 mm');
+    expect(svg).not.toContain('class="num"');
+  });
+});
+
 describe('clientQuoteHtml', () => {
+  it('leaves the import suffix off the project name', () => {
+    expect(html({ ...layoutWith([{}]), name: 'Main drawer (imported)' })).not.toContain('imported');
+  });
+
   it('lists every quote line with prices and a total', () => {
     const doc = html(layoutWith([{}, {}, { x: g(2), label: 'Spoons' }]));
     expect(doc).toContain('Spoons (84 × 84 mm, 42 mm high)');

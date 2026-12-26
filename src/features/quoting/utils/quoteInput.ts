@@ -7,6 +7,8 @@ import {
 } from '@/shared/printSettings';
 import type { QuoteInput, QuoteItemInput } from '../engine/pricing';
 import type { PricingRates } from '../engine/rates';
+import type { DesignEstimates } from '@/shared/hooks/useLinkedDesignEstimates';
+import type { DesignFeatures } from '@/shared/utils/designPrintEstimate';
 import type { SlicerFigures } from '../store/quotingStore';
 
 export const BASEPLATE_ROW_KEY = '__baseplate__';
@@ -22,6 +24,13 @@ export interface QuoteRow {
   /** Tool estimate per unit, before calibration, plate warm-up excluded. */
   readonly estimate: SlicerFigures;
   readonly slicer: SlicerFigures | null;
+  /** Where `slicer` was stored: figures typed before custom bins had their own rows sit under the plain key. */
+  readonly slicerKey: string;
+  /**
+   * `missing`: the custom design could not be read, so this is priced as a plain bin.
+   * `rough`: the estimate is weak for this design. Slicer figures settle both.
+   */
+  readonly warning: 'missing' | 'rough' | null;
 }
 
 export interface QuoteInputResult {
@@ -31,11 +40,30 @@ export interface QuoteInputResult {
   readonly input: QuoteInput;
 }
 
+type RowBin = Pick<
+  Layout['bins'][number],
+  'width' | 'depth' | 'height' | 'label' | 'linkedDesignId'
+>;
+
+const plainRowKey = (bin: RowBin): string =>
+  `${bin.width}x${bin.depth}x${bin.height}|${bin.label.trim()}`;
+
 /** Groups identical bins into one quote row; rows are sorted by this key. */
-export function quoteRowKey(
-  bin: Pick<Layout['bins'][number], 'width' | 'depth' | 'height' | 'label'>
-): string {
-  return `${bin.width}x${bin.depth}x${bin.height}|${bin.label.trim()}`;
+export function quoteRowKey(bin: RowBin): string {
+  return bin.linkedDesignId ? `${plainRowKey(bin)}|${bin.linkedDesignId}` : plainRowKey(bin);
+}
+
+/** What a custom bin has inside, in a client's words. */
+export function describeFeatures(f: DesignFeatures): string[] {
+  const out: string[] = [];
+  if (f.compartments > 1) out.push(`${f.compartments} compartments`);
+  if (f.shapedPockets) out.push('shaped pockets');
+  if (f.scoop) out.push('scoop front');
+  if (f.labelShelf) out.push('label shelf');
+  if (f.fingerDips) out.push('finger dips');
+  if (f.patternedWalls) out.push('patterned walls');
+  if (f.lid) out.push('lid');
+  return out;
 }
 
 /** Client-facing size in millimetres: nominal footprint and body height. */
@@ -43,9 +71,14 @@ export function describeBin(
   widthMm: number,
   depthMm: number,
   heightMm: number,
-  label: string
+  label: string,
+  features: readonly string[] = []
 ): string {
-  const size = `${Math.round(widthMm)} × ${Math.round(depthMm)} mm, ${Math.round(heightMm)} mm high`;
+  const size = [
+    `${Math.round(widthMm)} × ${Math.round(depthMm)} mm`,
+    `${Math.round(heightMm)} mm high`,
+    ...features,
+  ].join(', ');
   return label.trim() ? `${label.trim()} (${size})` : `Storage bin ${size}`;
 }
 
@@ -63,12 +96,21 @@ export function buildQuoteInput(
   printSettings: PrintSettings,
   rates: PricingRates,
   overrides: Readonly<Partial<Record<string, SlicerFigures>>>,
-  delivery: boolean
+  delivery: boolean,
+  designs: DesignEstimates = new Map()
 ): QuoteInputResult {
   const gridUnitMmY = layout.gridUnitMmY ?? layout.gridUnitMm;
   const groups = new Map<
     string,
-    { width: number; depth: number; height: number; label: string; quantity: number }
+    {
+      width: number;
+      depth: number;
+      height: number;
+      label: string;
+      quantity: number;
+      designId: Layout['bins'][number]['linkedDesignId'];
+      plainKey: string;
+    }
   >();
   let footprint = 0;
   for (const bin of layout.bins) {
@@ -84,6 +126,8 @@ export function buildQuoteInput(
         height: bin.height,
         label,
         quantity: 1,
+        designId: bin.linkedDesignId,
+        plainKey: plainRowKey(bin),
       });
     footprint += bin.width * bin.depth;
   }
@@ -110,21 +154,28 @@ export function buildQuoteInput(
         gridUnitMmY,
         layout.lowProfileBase === true
       );
+      const design = g.designId ? designs.get(g.designId) : undefined;
+      const slicerKey = overrides[key] || groups.has(g.plainKey) ? key : g.plainKey;
       return {
         key,
         description: describeBin(
           g.width * layout.gridUnitMm,
           g.depth * gridUnitMmY,
           g.height * layout.heightUnitMm,
-          g.label
+          g.label,
+          design ? describeFeatures(design.features) : []
         ),
         detail: gridSize(g.width, g.depth, g.height),
         quantity: g.quantity,
-        estimate: {
-          grams: est.gramsFilament,
-          hours: Math.max(0, est.printTimeMinutes - OVERHEAD_MINUTES) / 60,
-        },
-        slicer: overrides[key] ?? null,
+        estimate: design
+          ? { grams: design.grams, hours: design.hours }
+          : {
+              grams: est.gramsFilament,
+              hours: Math.max(0, est.printTimeMinutes - OVERHEAD_MINUTES) / 60,
+            },
+        slicer: overrides[slicerKey] ?? null,
+        slicerKey,
+        warning: design === null ? 'missing' : design?.rough ? 'rough' : null,
       };
     });
 

@@ -302,6 +302,8 @@ export default defineConfig({
           DOCS_NAVIGATION,
           LLMS_NAVIGATION,
           /^\/storage-bridge\.html$/,
+          // Client mode's 3D view, a page of its own.
+          /^\/planner\//,
         ],
         runtimeCaching: [
           {

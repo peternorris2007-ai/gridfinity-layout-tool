@@ -2,6 +2,7 @@ import { useTranslation } from '@/i18n';
 import type { Quote } from '../../engine/pricing';
 import type { PriceChannel, PricingRates } from '../../engine/rates';
 import { clientSafe, formatMoney } from '../../engine/formatQuote';
+import { clientProjectName } from '../../utils/clientContents';
 
 interface ClientQuoteViewProps {
   readonly quote: Quote;
@@ -25,13 +26,13 @@ export function ClientQuoteView({
   const m = (n: number) => formatMoney(n, rates.currencySymbol);
 
   return (
-    <article className="text-sm text-content-primary flex flex-col gap-[var(--space-md)]">
+    <article className="text-sm text-content flex flex-col gap-[var(--space-md)]">
       <h2 className="text-lg font-semibold">
         {channel === 'trade' ? t('quoting.client.tradeHeading') : t('quoting.client.heading')}
       </h2>
       <div>
         <p>
-          <strong>{t('quoting.client.project')}</strong> {clientSafe(layoutName)}
+          <strong>{t('quoting.client.project')}</strong> {clientProjectName(layoutName)}
         </p>
         <p>
           <strong>{t('quoting.client.date')}</strong> {date}
@@ -45,8 +46,8 @@ export function ClientQuoteView({
           </tr>
         </thead>
         <tbody>
-          {quote.items.map((line) => (
-            <tr key={line.description}>
+          {quote.items.map((line, i) => (
+            <tr key={`${i}-${line.description}`}>
               <td className={CELL}>
                 {clientSafe(line.description)}
                 {line.quantity > 1 && ` (×${line.quantity})`}
@@ -89,7 +90,11 @@ export function ClientQuoteView({
             <>
               <dt>{t('quoting.client.subtotalExVat')}</dt>
               <dd className="text-right tabular-nums">{m(quote.subtotalExVat)}</dd>
-              <dt>{t('quoting.client.vat', { rate: String(Math.round(rates.vatRate * 100)) })}</dt>
+              <dt>
+                {t('quoting.client.vat', {
+                  rate: String(Math.round(rates.vatRate * 100)),
+                })}
+              </dt>
               <dd className="text-right tabular-nums">{m(quote.vat)}</dd>
             </>
           )}

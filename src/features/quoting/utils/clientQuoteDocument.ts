@@ -4,6 +4,7 @@ import type { Quote } from '../engine/pricing';
 import type { PriceChannel, PricingRates } from '../engine/rates';
 import { QUOTE_HEADINGS, clientSafe, formatMoney } from '../engine/formatQuote';
 import type { BusinessDetails } from '../store/quotingStore';
+import { clientProjectName } from './clientContents';
 import { quoteRowKey } from './quoteInput';
 
 export interface ClientQuoteDocumentInput {
@@ -48,7 +49,11 @@ function addDays(date: string, days: number): string {
 export function formatDate(date: string): string {
   const d = new Date(`${date}T12:00:00`);
   if (Number.isNaN(d.getTime())) return date;
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  return d.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
 }
 
 /** Stable per layout and day, so a reprint of the same quote keeps its number. */
@@ -61,6 +66,12 @@ export function quoteReference(layoutName: string, date: string): string {
 
 function safeColor(color: string | undefined): string {
   return color && /^#[0-9a-f]{3,8}$/i.test(color) ? color : FALLBACK_COLOR;
+}
+
+function isLight(color: string): boolean {
+  const hex = color.length < 6 ? [...color.slice(1, 4)].map((c) => c + c).join('') : color.slice(1);
+  const [r = 0, g = 0, b = 0] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return r * 0.299 + g * 0.587 + b * 0.114 > 140;
 }
 
 /** Quote rows follow sorted key order; this is that order. */
@@ -94,12 +105,20 @@ function itemNumbers(layout: Layout): Map<string, number> {
 /**
  * Top-down drawer plan in millimetres. Grid y runs up from the bottom edge,
  * SVG y runs down, so rows are flipped.
+ *
+ * `numbers` ties each bin to its line on the quote. Without them the bins are
+ * drawn solid, for a client looking at the drawer alone.
  */
-export function drawerPlanSvg(layout: Layout): string {
+export function drawerPlanSvg(layout: Layout, { numbers: numbered = true } = {}): string {
   const gx = layout.gridUnitMm;
   const gy = layout.gridUnitMmY ?? layout.gridUnitMm;
-  const width = layout.drawer.width * gx;
-  const depth = layout.drawer.depth * gy;
+  const gridWidth = layout.drawer.width * gx;
+  const gridDepth = layout.drawer.depth * gy;
+  const width = Math.max(gridWidth, layout.drawer.measuredMm?.width ?? 0);
+  const depth = Math.max(gridDepth, layout.drawer.measuredMm?.depth ?? 0);
+  // The grid sits in the middle of the measured drawer.
+  const left = (width - gridWidth) / 2;
+  const front = (depth - gridDepth) / 2;
   const pad = Math.max(width, depth) * 0.08;
   const colors = new Map(layout.categories.map((c) => [c.id, safeColor(c.color)]));
   const numbers = itemNumbers(layout);
@@ -111,8 +130,8 @@ export function drawerPlanSvg(layout: Layout): string {
   const font = Math.max(width, depth) / 45;
   const parts: string[] = [`<rect x="0" y="0" width="${width}" height="${depth}" class="drawer"/>`];
   for (const bin of bins) {
-    const x = bin.x * gx + BIN_GAP_MM;
-    const y = depth - (bin.y + bin.depth) * gy + BIN_GAP_MM;
+    const x = left + bin.x * gx + BIN_GAP_MM;
+    const y = depth - front - (bin.y + bin.depth) * gy + BIN_GAP_MM;
     const w = bin.width * gx - BIN_GAP_MM * 2;
     const h = bin.depth * gy - BIN_GAP_MM * 2;
     const color = colors.get(bin.category) ?? FALLBACK_COLOR;
@@ -123,7 +142,17 @@ export function drawerPlanSvg(layout: Layout): string {
     const vertical = h > w * 1.4;
     const span = (vertical ? h : w) - font;
     const labelSize = label ? Math.min(font, span / (label.length * 0.6)) : 0;
-    const showLabel = labelSize >= font * 0.45;
+    const showLabel = labelSize >= font * (numbered ? 0.45 : 0.7);
+    if (!numbered) {
+      const ink = isLight(color) ? '#241c1c' : '#f6efeb';
+      parts.push(
+        `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3" fill="${color}"/>`,
+        showLabel
+          ? `<text x="${cx}" y="${cy}" font-size="${labelSize}" class="label" style="fill:${ink}"${vertical ? ` transform="rotate(-90 ${cx} ${cy})"` : ''}>${esc(label)}</text>`
+          : ''
+      );
+      continue;
+    }
     const badgeR = Math.min(font * 0.8, w / 2.5, h / 2.5);
     const badgeY = showLabel && !vertical ? cy - font * 0.7 : cy;
     const badgeX = showLabel && vertical ? cx - font * 0.7 : cx;
@@ -155,45 +184,49 @@ export function drawerPlanSvg(layout: Layout): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad * 0.2} ${width + pad * 1.2} ${depth + pad * 1.2}" role="img" aria-label="Drawer plan">${parts.join('')}</svg>`;
 }
 
+/** The bordeaux and stone look of the client screens, on white paper. */
 const STYLES = `
-@page { size: A4 portrait; margin: 16mm 15mm 18mm; }
+@font-face { font-family: Marcellus; src: url(/planner/fonts/marcellus-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Hanken Grotesk"; font-weight: 400; src: url(/planner/fonts/hanken-grotesk-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Hanken Grotesk"; font-weight: 500 600; src: url(/planner/fonts/hanken-grotesk-latin-500-normal.woff2) format("woff2"); }
+@page { size: A4 portrait; margin: 18mm 18mm 20mm; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: #fff; }
-body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; color: #1f2933; font-size: 10pt; line-height: 1.45; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12mm; padding-bottom: 6mm; border-bottom: 2px solid #1f2933; }
-.biz-name { font-size: 17pt; font-weight: 700; letter-spacing: -0.01em; }
-.biz-contact { color: #52606d; font-size: 9pt; margin-top: 1.5mm; }
+body { font-family: "Hanken Grotesk", Helvetica, Arial, sans-serif; color: #241c1c; font-size: 10pt; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12mm; padding-bottom: 8mm; border-bottom: 1px solid #4a1620; }
+.biz-name, .doc-title, .project, .totals .grand td { font-family: Marcellus, Georgia, serif; font-weight: 400; }
+.biz-name { font-size: 21pt; line-height: 1.15; color: #4a1620; }
+.biz-contact { color: #6b5f5c; font-size: 9pt; margin-top: 2mm; }
 .doc { text-align: right; }
-.doc-title { font-size: 20pt; font-weight: 300; letter-spacing: 0.12em; text-transform: uppercase; }
-.doc dl { display: grid; grid-template-columns: auto auto; gap: 0.5mm 4mm; margin: 2mm 0 0; font-size: 9pt; }
-.doc dt { color: #7b8794; } .doc dd { margin: 0; font-weight: 600; }
-.for { margin: 6mm 0 4mm; }
-.eyebrow { font-size: 8pt; text-transform: uppercase; letter-spacing: 0.1em; color: #7b8794; }
-.project { font-size: 13pt; font-weight: 600; }
-.subtitle { color: #52606d; }
-figure { margin: 0 0 6mm; padding: 4mm; border: 1px solid #e4e7eb; border-radius: 2mm; break-inside: avoid; }
-figure svg { display: block; width: 100%; max-height: 85mm; }
-figcaption { font-size: 8.5pt; color: #7b8794; margin-top: 2mm; text-align: center; }
-.drawer { fill: #f5f7fa; stroke: #52606d; stroke-width: 1.2; }
+.doc-title { font-size: 21pt; line-height: 1.15; }
+.doc dl { display: grid; grid-template-columns: auto auto; gap: 0.5mm 5mm; margin: 2.5mm 0 0; font-size: 9pt; }
+.doc dt { color: #6b5f5c; } .doc dd { margin: 0; }
+.for { margin: 9mm 0 6mm; }
+.project { font-size: 17pt; line-height: 1.25; }
+.subtitle { color: #6b5f5c; }
+figure { margin: 0 0 9mm; break-inside: avoid; }
+figure svg { display: block; width: 100%; max-height: 88mm; }
+figcaption { font-size: 8.5pt; color: #6b5f5c; margin-top: 2mm; text-align: center; }
+.drawer { fill: #f5f2ef; stroke: #b9aea8; stroke-width: 1; }
 .bin { stroke-width: 1; }
-.badge { fill: #1f2933; }
-.num { fill: #fff; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
-.label { fill: #1f2933; text-anchor: middle; dominant-baseline: central; font-weight: 500; }
-.dim { stroke: #9aa5b1; stroke-width: 0.8; }
-.dimtext { fill: #52606d; text-anchor: middle; dominant-baseline: central; }
+.badge { fill: #4a1620; }
+.num { fill: #fff; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
+.label { fill: #241c1c; text-anchor: middle; dominant-baseline: central; font-weight: 500; }
+.dim { stroke: #b9aea8; stroke-width: 0.8; }
+.dimtext { fill: #6b5f5c; text-anchor: middle; dominant-baseline: central; }
 table { width: 100%; border-collapse: collapse; }
-th { text-align: left; font-size: 8pt; text-transform: uppercase; letter-spacing: 0.06em; color: #7b8794; font-weight: 600; padding: 2mm 2mm; border-bottom: 1.5px solid #1f2933; }
-td { padding: 1.6mm 2mm; border-bottom: 1px solid #e4e7eb; vertical-align: top; }
+th { text-align: left; font-size: 9pt; color: #6b5f5c; font-weight: 400; padding: 2mm; border-bottom: 1px solid #4a1620; }
+td { padding: 1.8mm 2mm; border-bottom: 1px solid #e6dfda; vertical-align: top; }
 tr { break-inside: avoid; }
-.n { width: 8mm; color: #7b8794; }
-.r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.totals { margin: 4mm 0 0 auto; width: 85mm; break-inside: avoid; }
-.totals td { border: 0; padding: 1mm 2mm; }
-.totals .grand td { border-top: 1.5px solid #1f2933; padding-top: 2mm; font-size: 12pt; font-weight: 700; }
-.note { margin-top: 7mm; color: #52606d; font-size: 9pt; break-inside: avoid; }
-.terms { margin-top: 4mm; font-size: 9pt; break-inside: avoid; }
-.terms h3 { font-size: 9pt; margin: 0 0 1mm; text-transform: uppercase; letter-spacing: 0.08em; color: #7b8794; }
-.foot { margin-top: 8mm; padding-top: 3mm; border-top: 1px solid #e4e7eb; text-align: center; font-size: 8.5pt; color: #7b8794; }
+.n { width: 8mm; color: #6b5f5c; }
+.r { text-align: right; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.totals { margin: 6mm 0 0 auto; width: 92mm; break-inside: avoid; }
+.totals td { border: 0; padding: 1.2mm 2mm; }
+.totals .grand td { border-top: 1px solid #4a1620; padding-top: 3mm; font-size: 15pt; color: #4a1620; }
+.note { margin-top: 9mm; color: #6b5f5c; font-size: 9pt; break-inside: avoid; }
+.terms { margin-top: 5mm; font-size: 9pt; break-inside: avoid; }
+.terms h3 { font-size: 9pt; font-weight: 500; margin: 0 0 1mm; }
+.foot { margin-top: 10mm; padding-top: 4mm; border-top: 1px solid #e6dfda; text-align: center; font-size: 8.5pt; color: #6b5f5c; }
 `;
 
 /** A standalone, printable HTML client quote. Every client-visible string passes `clientSafe`. */
@@ -207,7 +240,8 @@ export function clientQuoteHtml({
 }: ClientQuoteDocumentInput): string {
   const m = (n: number) => esc(formatMoney(n, rates.currencySymbol).replace('−', '-'));
   const ref = quoteReference(layout.name, date);
-  const project = esc(clientSafe(layout.name));
+  const projectName = clientProjectName(layout.name);
+  const project = esc(projectName);
   const heading = esc(QUOTE_HEADINGS[channel]);
   const title = channel === 'trade' ? 'Trade quote' : 'Quote';
 
@@ -277,7 +311,7 @@ export function clientQuoteHtml({
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>${esc(`${title} ${ref} - ${clientSafe(layout.name)}`)}</title>
+<title>${esc(`${title} ${ref} - ${projectName}`)}</title>
 <style>${STYLES}</style>
 </head>
 <body>
@@ -292,7 +326,6 @@ export function clientQuoteHtml({
   </div>
 </header>
 <section class="for">
-  <div class="eyebrow">Project</div>
   <div class="project">${project}</div>
   <div class="subtitle">${heading.replace(/^[^:]*:\s*/, '')}</div>
 </section>

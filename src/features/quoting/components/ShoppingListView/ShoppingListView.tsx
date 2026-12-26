@@ -18,7 +18,7 @@ export function ShoppingListView({ list, symbol }: ShoppingListViewProps) {
   const m = (n: number) => formatMoney(n, symbol);
 
   return (
-    <div className="text-sm text-content-primary flex flex-col gap-[var(--space-md)]">
+    <div className="text-sm text-content flex flex-col gap-[var(--space-md)]">
       <p className="text-content-secondary">
         {t('quoting.shopping.intro', {
           roll: String(list.rollGrams),
