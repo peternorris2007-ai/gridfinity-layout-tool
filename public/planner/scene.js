@@ -25,9 +25,10 @@ const Scene3D = (() => {
     return t;
   })();
 
-  const LACQUER = new T.MeshPhysicalMaterial({ color: 0x6b1a2a, roughness: 0.6, envMapIntensity: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.3 });
+  const BRASS = std(0xc9a45e, 0.26, 1);
+  const LACQUER = new T.MeshPhysicalMaterial({ color: 0x15474f, roughness: 0.6, envMapIntensity: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.3 });
   const STEEL = std(0xd9dadb, 0.18, 1), DARK = std(0x26262a, 0.5), WOOD = std(0xb98754, 0.7), RED = std(0xc8372d, 0.5);
-  const keep = new Set([LACQUER, STEEL, DARK, WOOD, RED]);
+  const keep = new Set([LACQUER, BRASS, STEEL, DARK, WOOD, RED]);
 
   function rr(w, d, r, x = 0, y = 0, S = T.Shape) {
     r = Math.min(r, w / 2 - 0.1, d / 2 - 0.1);
@@ -66,7 +67,7 @@ const Scene3D = (() => {
   const hexTex = hexTexture();
   function tabText(text, w, dark) {
     const c = document.createElement('canvas'); c.height = 64; c.width = Math.min(2048, Math.round(64 * w / 11));
-    const x = c.getContext('2d'); x.fillStyle = dark ? '#f4f4f2' : '#1b1d1f'; x.font = '600 44px "Hanken Grotesk", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, 34, c.width * 0.94);
+    const x = c.getContext('2d'); x.fillStyle = dark ? '#f4f4f2' : '#1b1d1f'; x.font = '600 44px Manrope, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, c.width / 2, 34, c.width * 0.94);
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8;
     const m = new T.Mesh(new T.PlaneGeometry(w, 11), new T.MeshBasicMaterial({ map: t, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); m.userData.own = true;
     return m;
@@ -299,7 +300,7 @@ const Scene3D = (() => {
       const hole = new T.Path(); hole.moveTo(0, 0); hole.lineTo(0, s.D); hole.lineTo(s.W, s.D); hole.lineTo(s.W, 0); hole.closePath(); sh.holes.push(hole);
       scene.add(g, slab(rr(s.W + t * 2, s.D + t * 2, 4, -t, -t), -t, t, liner), slab(sh, 0, s.H, liner, 0.8));
       const front = slab(rr(s.W + 70, 20, 3, -35, -t - 20), -34, s.H + 66, LACQUER, 1.6); scene.add(front);
-      const bar = new T.Mesh(new T.CapsuleGeometry(6, s.W * 0.4, 6, 16), STEEL); bar.rotation.z = Math.PI / 2; bar.position.set(s.W / 2, -t - 44, s.H * 0.55); bar.castShadow = true;
+      const bar = new T.Mesh(new T.CapsuleGeometry(6, s.W * 0.4, 6, 16), BRASS); bar.rotation.z = Math.PI / 2; bar.position.set(s.W / 2, -t - 44, s.H * 0.55); bar.castShadow = true;
       const ground = new T.Mesh(new T.PlaneGeometry(9000, 9000), new T.ShadowMaterial({ opacity: 0.28 })); ground.position.set(s.W / 2, s.D / 2, -36); ground.receiveShadow = true;
       scene.add(bar, ground);
     }
@@ -341,7 +342,7 @@ const Scene3D = (() => {
     scene.add(slab(sh, -H, H, wood, 0.8), slab(rr(W + 28, D + 28, 2, -t, -t), -H - 10, 10, std(0xe4dfd6, 0.6)));
     scene.add(slab(rr(W + 76, 20, 2, -38, -t - 21), -H - 26, H + 52, cab, 1.5));
     scene.add(slab(rr(W + 700, 500, 2, -350, D + 40), -500, 540, cab, 1), slab(rr(W + 760, 540, 4, -380, D + 6), 62, 34, std(0xe8e5df, 0.35), 2));
-    const bar = new T.Mesh(new T.CapsuleGeometry(6, 200, 6, 16), STEEL); bar.rotation.z = Math.PI / 2; bar.position.set(W / 2, -t - 50, -36); bar.castShadow = true; scene.add(bar);
+    const bar = new T.Mesh(new T.CapsuleGeometry(6, 200, 6, 16), BRASS); bar.rotation.z = Math.PI / 2; bar.position.set(W / 2, -t - 50, -36); bar.castShadow = true; scene.add(bar);
     const r = rng(4242), put = (o, x, y, a, z) => { o.position.set(x, y, -H + z); o.rotation.z = a; scene.add(o); };
     for (let i = 0; i < 6; i++) put(PROPS.fork(195), 60 + i * 23, 205 + r() * 40, (r() - 0.5) * 0.9, 1 + i * 2.4);
     for (let i = 0; i < 6; i++) put(PROPS.spoon(195), 215 + i * 20, 190 + r() * 55, (r() - 0.5) * 1.1, 1 + i * 2.6);
