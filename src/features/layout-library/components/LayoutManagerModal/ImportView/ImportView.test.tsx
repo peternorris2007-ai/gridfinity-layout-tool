@@ -226,6 +226,24 @@ describe('ImportView', () => {
       expect(screen.getByText('Ready to import')).toBeInTheDocument();
     });
 
+    it('restores the designs the link carries, not the pasted text', async () => {
+      const json = JSON.stringify({ ...validLayout, linkedDesigns: [] });
+      vi.mocked(storage.decodeLayoutFromURL).mockReturnValue({
+        layout: validLayout,
+        errors: [],
+        json,
+      });
+
+      render(<ImportView onImport={mockOnImport} onCancel={mockOnCancel} />);
+      fireEvent.change(screen.getByLabelText('Layout JSON'), {
+        target: { value: '#share=abc123' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Import layout' }));
+
+      await waitFor(() => expect(mockOnImport).toHaveBeenCalled());
+      expect(storage.restoreEmbeddedDesigns).toHaveBeenCalledWith(json, validLayout);
+    });
+
     it('shows errors for invalid share URL', () => {
       vi.mocked(storage.decodeLayoutFromURL).mockReturnValue({
         layout: null,

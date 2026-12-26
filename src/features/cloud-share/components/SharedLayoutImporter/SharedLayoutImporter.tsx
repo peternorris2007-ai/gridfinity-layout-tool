@@ -176,7 +176,16 @@ export function SharedLayoutImporter() {
     };
 
     if (initialShareResult) {
-      open(initialShareResult);
+      const { layout, json } = initialShareResult;
+      if (!layout || json === undefined || !json.includes('"linkedDesigns"')) {
+        open(initialShareResult);
+        return;
+      }
+      // A design that cannot be restored leaves its bin plain; the layout still opens.
+      void import('@/core/storage')
+        .then(({ restoreEmbeddedDesigns }) => restoreEmbeddedDesigns(json, layout))
+        .catch(() => ({ layout }))
+        .then((restored) => open({ layout: restored.layout, errors: [] }));
       return;
     }
     if (planLink === null) return;
