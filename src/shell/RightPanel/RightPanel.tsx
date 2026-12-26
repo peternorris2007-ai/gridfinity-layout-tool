@@ -1,8 +1,8 @@
-import React, { Suspense, useState, useRef, useCallback, useMemo } from 'react';
+import React, { Suspense, useState, useRef, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useViewStore } from '@/core/store/view';
 import { useSettingsStore } from '@/core/store/settings';
-import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
+import { DEFAULT_CATEGORY_COLOR, STAGING_ID } from '@/core/constants';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
 import { copyToClipboard, exportPrintListTSV } from '@/core/storage';
 import { trackEvent } from '@/shared/analytics/posthog';
@@ -19,7 +19,6 @@ import { usePrintList } from '@/features/print-export/hooks/usePrintList';
 import { PrintListSummary, PrintListEmpty } from '@/features/print-export/components';
 import { SplitPreview } from '../Print/SplitPreview';
 import { formatPieceSize } from '@/features/print-export/utils/split';
-import { getLinkedBins } from '@/features/design-linking';
 import {
   useBinInspector,
   SingleBinInspector,
@@ -75,9 +74,9 @@ export function RightPanel() {
 
   const printList = usePrintList();
 
-  // Only bins linked to a saved design have printable geometry, so the layout
-  // 3D export is offered only when at least one exists.
-  const linkedBinCount = useMemo(() => getLinkedBins(layout.bins).length, [layout.bins]);
+  const hasPrintableBins = layout.bins.some(
+    (b) => b.linkedDesignId !== undefined || b.layerId !== STAGING_ID
+  );
 
   // Shared nozzle size — drives both the print-time estimate and connector scaling.
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
@@ -294,8 +293,8 @@ export function RightPanel() {
                           </svg>
                         )}
                       </IconButton>
-                      {/* Export entire layout (linked bins + baseplate) as a ZIP */}
-                      {linkedBinCount > 0 && (
+                      {/* Export entire layout (bins + baseplate) as a ZIP */}
+                      {hasPrintableBins && (
                         <IconButton
                           size="sm"
                           touchTarget={false}

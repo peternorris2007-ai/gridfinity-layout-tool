@@ -72,6 +72,9 @@ export const LabelsDialog = lazyWithRetry(() =>
 export const QuoteDialog = lazyWithRetry(() =>
   import('@/features/quoting/components/QuoteDialog').then(namedExport('QuoteDialog'))
 );
+export const ClientMode = lazyWithRetry(() =>
+  import('@/features/quoting/components/ClientMode').then(namedExport('ClientMode'))
+);
 export const LabelsPage = lazyWithRetry(() =>
   import('@/features/labels/components/LabelsPage').then(namedExport('LabelsPage'))
 );

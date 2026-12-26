@@ -5,6 +5,7 @@ import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { buildQuote } from '../engine/pricing';
 import { DEFAULT_PRICING_RATES } from '../engine/rates';
 import { DEFAULT_BUSINESS_DETAILS } from '../store/quotingStore';
+import { clientProjectName } from './clientContents';
 import { buildQuoteInput } from './quoteInput';
 import {
   clientQuoteHtml,
@@ -42,17 +43,81 @@ function layoutWith(bins: Partial<Bin>[], name = 'Norris kitchen'): Layout {
 function html(layout: Layout, business = DEFAULT_BUSINESS_DETAILS): string {
   const rates = DEFAULT_PRICING_RATES;
   const source = buildQuoteInput(layout, DEFAULT_PRINT_SETTINGS, rates, {}, true);
+  const quote = buildQuote(source.input, rates);
   return clientQuoteHtml({
-    quote: buildQuote(source.input, rates),
+    quote,
     rates,
-    layout,
+    drawers: [{ name: layout.name, layout, items: quote.items, baseplate: quote.baseplate }],
+    ref: quoteReference(layout.name, '2026-11-30'),
+    project: clientProjectName(layout.name),
     business,
     date: '2026-11-30',
     channel: 'direct',
   });
 }
 
+describe('drawerPlanSvg for a client', () => {
+  it('has labels and the measured size but no item numbers', () => {
+    const base = layoutWith([{ label: 'Spoons' }]);
+    const layout = {
+      ...base,
+      drawer: { ...base.drawer, measuredMm: { width: 520, depth: 470 } },
+    } as Layout;
+    const svg = drawerPlanSvg(layout, { numbers: false });
+    expect(svg).toContain('Spoons');
+    expect(svg).toContain('520 mm');
+    expect(svg).not.toContain('class="num"');
+  });
+});
+
+describe('a quote for several drawers', () => {
+  it('has a plan and a subtotal per drawer and one setup line', () => {
+    const rates = DEFAULT_PRICING_RATES;
+    const layouts = [layoutWith([{ label: 'Forks' }]), layoutWith([{ label: 'Jars' }])];
+    const inputs = layouts.map((l) => buildQuoteInput(l, DEFAULT_PRINT_SETTINGS, rates, {}, true));
+    const [one, two] = inputs.map((r) => r.input);
+    if (!one?.baseplate || !two?.baseplate) throw new Error('no baseplates');
+    const quote = buildQuote(
+      {
+        ...one,
+        items: [...one.items, ...two.items],
+        furtherBaseplates: [two.baseplate],
+        drawers: 2,
+      },
+      rates
+    );
+    const doc = clientQuoteHtml({
+      quote,
+      rates,
+      drawers: layouts.map((layout, i) => ({
+        name: `Drawer ${i + 1}`,
+        layout,
+        items: quote.items.slice(i, i + 1),
+        baseplate: i === 0 ? quote.baseplate : (quote.furtherBaseplates[0] ?? null),
+      })),
+      ref: 'Q1',
+      project: 'A client',
+      business: DEFAULT_BUSINESS_DETAILS,
+      date: '2026-11-30',
+      channel: 'direct',
+    });
+    expect(doc.match(/<svg/g)).toHaveLength(2);
+    expect(doc).toContain('<h2>Drawer 2</h2>');
+    expect(doc.match(/This drawer/g)).toHaveLength(2);
+    expect(quote.setupBreakdown.setupFees).toBe(rates.setupFeePerDrawer * 2);
+    const parts = [...quote.items, quote.baseplate, ...quote.furtherBaseplates];
+    expect(quote.componentsTotal).toBeCloseTo(
+      parts.reduce((s, l) => s + (l?.linePrice ?? 0), 0),
+      2
+    );
+  });
+});
+
 describe('clientQuoteHtml', () => {
+  it('leaves the import suffix off the project name', () => {
+    expect(html({ ...layoutWith([{}]), name: 'Main drawer (imported)' })).not.toContain('imported');
+  });
+
   it('lists every quote line with prices and a total', () => {
     const doc = html(layoutWith([{}, {}, { x: g(2), label: 'Spoons' }]));
     expect(doc).toContain('Spoons (84 × 84 mm, 42 mm high)');

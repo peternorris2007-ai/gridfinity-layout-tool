@@ -1,3 +1,4 @@
+import { STAGING_ID } from '@/core/constants';
 import type * as Storage from '@/core/storage';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
@@ -616,10 +617,20 @@ describe('RightPanel', () => {
       });
     });
 
-    it('hides the shortcut when no bins are linked to a design', () => {
+    it('hides the shortcut when the only bins are stashed and unlinked', () => {
+      const stashed = createTestBin({ id: binId('bin1'), layerId: STAGING_ID });
+      mockUseBinInspector.mockReturnValue(
+        createMockInspector({ layout: { ...linkedLayout, bins: [stashed] } })
+      );
       render(<RightPanel />);
 
       expect(screen.queryByLabelText('Export layout (3D)')).not.toBeInTheDocument();
+    });
+
+    it('shows the shortcut for a bin with no design of its own', () => {
+      render(<RightPanel />);
+
+      expect(screen.getByLabelText('Export layout (3D)')).toBeInTheDocument();
     });
 
     it('shows the shortcut when a bin is linked to a design', () => {

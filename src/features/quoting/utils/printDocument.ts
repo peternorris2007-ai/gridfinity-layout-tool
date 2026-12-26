@@ -1,5 +1,13 @@
 const FRAME_ID = 'quote-print-frame';
 
+/** Prints once the document's own fonts are in, or the PDF gets the fallback ones. */
+function printWhenReady(win: Window): void {
+  // Missing in test DOMs and old browsers, whatever the types say.
+  const fonts = win.document.fonts as FontFaceSet | undefined;
+  if (!fonts || fonts.status === 'loaded') win.print();
+  else void fonts.ready.then(() => win.print());
+}
+
 /**
  * Chrome on Android prints the whole page even when an iframe asks, so there the
  * document gets its own tab. Returns false when the browser blocks the tab.
@@ -11,7 +19,7 @@ function printInNewTab(html: string, title: string): boolean {
   tab.document.write(html);
   tab.document.title = title;
   // After open(), which drops every listener on the window.
-  tab.addEventListener('load', () => tab.print(), { once: true });
+  tab.addEventListener('load', () => printWhenReady(tab), { once: true });
   tab.document.close();
   return true;
 }
@@ -49,7 +57,7 @@ export function printDocument(html: string, title: string): void {
         { once: true }
       );
       win.focus();
-      win.print();
+      printWhenReady(win);
     },
     { once: true }
   );

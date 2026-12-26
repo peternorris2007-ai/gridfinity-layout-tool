@@ -580,7 +580,7 @@ const en: Record<string, string> = {
   'layoutExport.button': 'Export layout (3D)',
   'layoutExport.title': 'Export layout',
   'layoutExport.description':
-    'Download every linked bin and the baseplate as a single ZIP, ready to slice.',
+    'Download every bin and the baseplate as a single ZIP, ready to slice.',
   'layoutExport.download': 'Download ZIP',
   'layoutExport.skippedNotice':
     'Bins not linked to a saved design are skipped ({skipped} of {total}).',

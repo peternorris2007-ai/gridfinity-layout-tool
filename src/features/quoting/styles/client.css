@@ -1,0 +1,254 @@
+/* The look every client-facing screen shares with the planner: bordeaux, ivory and gold. */
+@font-face {
+  font-family: Marcellus;
+  font-display: swap;
+  src: url('/planner/fonts/marcellus-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/planner/fonts/hanken-grotesk-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Hanken Grotesk';
+  font-weight: 500 600;
+  font-display: swap;
+  src: url('/planner/fonts/hanken-grotesk-latin-500-normal.woff2') format('woff2');
+}
+
+.client-mode {
+  --client-text: #f6efeb;
+  --client-soft: #d9c5c2;
+  --client-line: rgb(246 239 235 / 0.2);
+  --client-gold: #f6d9a0;
+  background: radial-gradient(90% 80% at 38% 42%, #4a1f2a, #2a0f16 78%);
+  color: var(--client-text);
+  font:
+    400 17px/1.5 'Hanken Grotesk',
+    sans-serif;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.client-mode-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 20px clamp(20px, 3vw, 44px);
+}
+
+.client-mode-brand,
+.client-mode-side h1,
+.client-mode-total {
+  font-family: Marcellus, serif;
+  font-weight: 400;
+}
+
+.client-mode-brand {
+  font-size: 22px;
+}
+
+.client-mode-main {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 28vw, 400px);
+  outline: none;
+}
+
+.client-mode-stage {
+  position: relative;
+  min-height: 0;
+}
+
+.client-mode-model {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: none;
+  color-scheme: normal;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+
+.client-mode-model[data-ready='true'] {
+  opacity: 1;
+}
+
+.client-mode-hint {
+  position: absolute;
+  inset: auto 0 20px;
+  color: var(--client-soft);
+  font-size: 15px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.client-mode .client-mode-switch {
+  position: absolute;
+  z-index: 1;
+  top: 4px;
+  left: clamp(20px, 3vw, 44px);
+  padding: 0;
+  border-color: var(--client-line);
+  border-radius: 2px;
+  background: #2a0f16;
+}
+
+.client-mode .client-mode-switch button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--client-soft);
+  font-size: 16px;
+}
+
+.client-mode .client-mode-switch button[aria-checked='true'],
+.client-mode .client-mode-switch button[aria-pressed='true'] {
+  box-shadow: inset 0 -2px var(--client-gold);
+  color: var(--client-text);
+}
+
+.client-mode-plan {
+  position: absolute;
+  inset: 64px clamp(20px, 3vw, 44px) 24px;
+}
+
+.client-mode-plan svg {
+  width: 100%;
+  height: 100%;
+}
+
+.client-mode-plan .drawer {
+  fill: #efeae6;
+}
+
+.client-mode-plan .label {
+  fill: #241c1c;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-weight: 500;
+}
+
+.client-mode-plan .dim {
+  stroke: var(--client-soft);
+  stroke-width: 0.8;
+}
+
+.client-mode-plan .dimtext {
+  fill: var(--client-soft);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.client-mode-side {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  padding: 4px clamp(20px, 3vw, 44px) 32px 8px;
+}
+
+.client-mode-side ul {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.client-mode-side h1 {
+  font-size: clamp(28px, 3vw, 40px);
+  line-height: 1.15;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+
+.client-mode-side h2 {
+  margin-top: 32px;
+  color: var(--client-soft);
+  font-weight: 400;
+}
+
+.client-mode-side li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--client-line);
+}
+
+.client-mode-soft {
+  color: var(--client-soft);
+}
+
+.client-mode-price {
+  flex: none;
+  margin-top: auto;
+}
+
+.client-mode-total {
+  font-size: clamp(32px, 3.4vw, 44px);
+  line-height: 1.2;
+  font-variant-numeric: lining-nums;
+}
+
+.client-mode .client-mode-button {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 24px;
+  border: 1px solid var(--client-soft);
+  border-radius: 2px;
+  background: none;
+  color: var(--client-text);
+  font-size: 17px;
+}
+
+.client-mode .client-mode-button:hover {
+  background: rgb(246 239 235 / 0.1);
+}
+
+.client-mode .client-mode-quiet {
+  min-width: 44px;
+  min-height: 44px;
+  background: none;
+  color: var(--client-soft);
+  font-size: 16px;
+}
+
+.client-mode .client-mode-quiet:hover {
+  color: var(--client-text);
+}
+
+@media (max-width: 767px), (orientation: portrait) {
+  .client-mode-main {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .client-mode-stage {
+    height: 56dvh;
+  }
+
+  .client-mode-side {
+    padding: 24px clamp(20px, 5vw, 60px) 40px;
+  }
+
+  .client-mode-price {
+    margin-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .client-mode-model {
+    transition: none;
+  }
+}
+
+/* The app's own notices are for the workshop, not the client. */
+body:has(.client-mode) [role='region'][aria-live='polite'] {
+  display: none;
+}

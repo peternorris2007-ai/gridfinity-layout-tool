@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { createDefaultLayout, STAGING_ID } from '@/core/constants';
-import { gridUnits, type Bin, type Layout } from '@/core/types';
+import { designId, gridUnits, type Bin, type Layout } from '@/core/types';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { DEFAULT_PRICING_RATES } from '../engine/rates';
+import type { DesignEstimates } from '@/shared/hooks/useLinkedDesignEstimates';
 import { BASEPLATE_ROW_KEY, buildQuoteInput, describeBin } from './quoteInput';
 
 function layoutWith(bins: Partial<Bin>[]): Layout {
@@ -69,6 +70,59 @@ describe('buildQuoteInput', () => {
       hours: 6,
       source: 'slicer',
     });
+  });
+});
+
+describe('custom bin designs', () => {
+  const id = designId('d1');
+  const custom = { label: 'Forks', linkedDesignId: id };
+  const features = {
+    cols: 3,
+    rows: 1,
+    cells: [0, 1, 2],
+    compartments: 3,
+    scoop: false,
+    labelShelf: false,
+    fingerDips: false,
+    patternedWalls: false,
+    lid: true,
+    shapedPockets: false,
+  };
+  const priced = (layout: Layout, designs: DesignEstimates, overrides = {}) =>
+    buildQuoteInput(
+      layout,
+      DEFAULT_PRINT_SETTINGS,
+      DEFAULT_PRICING_RATES,
+      overrides,
+      true,
+      designs
+    );
+  const known: DesignEstimates = new Map([[id, { grams: 200, hours: 5, features, rough: false }]]);
+
+  it('prices a custom bin by its design, apart from a plain one of the same size', () => {
+    const r = priced(layoutWith([custom, { label: 'Forks' }]), known);
+    expect(r.rows).toHaveLength(2);
+    const row = r.rows.find((x) => x.estimate.grams === 200);
+    expect(row?.estimate.hours).toBe(5);
+    expect(row?.description).toBe('Forks (84 × 84 mm, 42 mm high, 3 compartments, lid)');
+    expect(row?.warning).toBeNull();
+  });
+
+  it('warns when the design is gone and when the estimate is weak', () => {
+    const layout = layoutWith([custom]);
+    expect(priced(layout, new Map([[id, null]])).rows[0]?.warning).toBe('missing');
+    const rough = new Map([[id, { grams: 200, hours: 5, features, rough: true }]]);
+    expect(priced(layout, rough).rows[0]?.warning).toBe('rough');
+  });
+
+  it('keeps slicer figures typed before custom bins had their own row', () => {
+    const plainKey = run(layoutWith([{ label: 'Forks' }])).rows[0]?.key ?? '';
+    const figures = { [plainKey]: { grams: 50, hours: 1 } };
+    const alone = priced(layoutWith([custom]), known, figures).rows[0];
+    expect(alone).toMatchObject({ slicer: { grams: 50, hours: 1 }, slicerKey: plainKey });
+    // With a plain bin of that size in the drawer too, the figures are the plain one's.
+    const both = priced(layoutWith([custom, { label: 'Forks' }]), known, figures).rows;
+    expect(both.find((x) => x.estimate.grams === 200)?.slicer).toBeNull();
   });
 });
 

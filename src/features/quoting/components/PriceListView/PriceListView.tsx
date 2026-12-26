@@ -16,7 +16,7 @@ export function PriceListView({ list, symbol }: PriceListViewProps) {
   const m = (n: number) => formatMoney(n, symbol);
 
   return (
-    <div className="text-sm text-content-primary flex flex-col gap-[var(--space-md)]">
+    <div className="text-sm text-content flex flex-col gap-[var(--space-md)]">
       <h2 className="text-lg font-semibold">{t('quoting.priceList.heading')}</h2>
       <p className="text-content-secondary">{t('quoting.priceList.intro')}</p>
       <div className="overflow-x-auto">

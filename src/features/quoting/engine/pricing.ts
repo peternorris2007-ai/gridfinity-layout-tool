@@ -21,14 +21,18 @@ export interface QuoteItemInput {
   readonly licenceFee?: number;
 }
 
+export interface BaseplateInput {
+  readonly grams: number;
+  readonly hours: number;
+  readonly source: FigureSource;
+}
+
 export interface QuoteInput {
   readonly items: readonly QuoteItemInput[];
   /** Whole-drawer totals, not per unit. Omit to quote without a baseplate. */
-  readonly baseplate?: {
-    readonly grams: number;
-    readonly hours: number;
-    readonly source: FigureSource;
-  };
+  readonly baseplate?: BaseplateInput;
+  /** Those of the further drawers, when one quote covers several. */
+  readonly furtherBaseplates?: readonly BaseplateInput[];
   readonly drawers: number;
   readonly plates: number;
   readonly delivery: boolean;
@@ -58,6 +62,7 @@ export interface CostedLine {
 export interface Quote {
   readonly items: readonly CostedLine[];
   readonly baseplate: CostedLine | null;
+  readonly furtherBaseplates: readonly CostedLine[];
   /** Bins + baseplate. */
   readonly componentsTotal: number;
   /** Setup fee + labour + minimum-order top-up + rounding adjustment. */
@@ -186,24 +191,23 @@ export function buildQuote(input: QuoteInput, rates: PricingRates): Quote {
       )
     );
 
-  const bp = input.baseplate;
-  const baseplate = bp
-    ? costLine(
-        'Custom-Fitted Drawer Baseplate',
-        '',
-        1,
-        bp.grams,
-        bp.hours,
-        bp.source,
-        0,
-        rates,
-        (c) => baseplatePrice(c, rates, channel)
-      )
-    : null;
+  const baseplateLine = (bp: BaseplateInput): CostedLine =>
+    costLine(
+      'Custom-Fitted Drawer Baseplate',
+      '',
+      1,
+      bp.grams,
+      bp.hours,
+      bp.source,
+      0,
+      rates,
+      (c) => baseplatePrice(c, rates, channel)
+    );
+  const baseplate = input.baseplate ? baseplateLine(input.baseplate) : null;
+  const furtherBaseplates = (input.furtherBaseplates ?? []).map(baseplateLine);
+  const allLines = [...items, ...(baseplate ? [baseplate] : []), ...furtherBaseplates];
 
-  const componentsTotal = cents(
-    items.reduce((s, l) => s + l.linePrice, 0) + (baseplate?.linePrice ?? 0)
-  );
+  const componentsTotal = cents(allLines.reduce((s, l) => s + l.linePrice, 0));
   const setupFees = cents(setupFeeFor(rates, channel) * Math.max(0, input.drawers));
   const labour = cents(rates.labourPerPlate * Math.max(0, input.plates));
   const deliveryLine = input.delivery ? rates.deliveryFee : 0;
@@ -238,7 +242,6 @@ export function buildQuote(input: QuoteInput, rates: PricingRates): Quote {
     totals = { subtotalExFees, subtotalExVat, paymentFee, vat, total: target };
   }
 
-  const allLines = baseplate ? [...items, baseplate] : items;
   const productionCost = allLines.reduce((s, l) => s + l.quantity * l.productionCost, 0);
   const licenceFees = allLines.reduce((s, l) => s + l.quantity * l.licenceFee, 0);
   const deliveryCost = input.delivery ? rates.deliveryCost : 0;
@@ -249,6 +252,7 @@ export function buildQuote(input: QuoteInput, rates: PricingRates): Quote {
   return {
     items,
     baseplate,
+    furtherBaseplates,
     componentsTotal,
     setupLine,
     setupBreakdown: { setupFees, labour, minimumTopUp, roundingAdjustment },

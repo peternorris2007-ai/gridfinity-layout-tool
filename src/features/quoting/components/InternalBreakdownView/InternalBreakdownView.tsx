@@ -6,7 +6,8 @@ import { parseDuration } from '../../engine/pricing';
 import type { PriceChannel, PricingRates } from '../../engine/rates';
 import { formatMoney } from '../../engine/formatQuote';
 import type { SlicerFigures } from '../../store/quotingStore';
-import { BASEPLATE_ROW_KEY, type QuoteInputResult } from '../../utils/quoteInput';
+import { BASEPLATE_ROW_KEY, type QuoteInputResult, type QuoteRow } from '../../utils/quoteInput';
+import { QUOTING_TEXT } from '../../text';
 
 interface InternalBreakdownViewProps {
   readonly quote: Quote;
@@ -99,11 +100,19 @@ export function InternalBreakdownView({
   const withDelivery = quote.deliveryLine > 0 ? quote : alternateQuote;
   const collection = quote.deliveryLine > 0 ? alternateQuote : quote;
 
-  const row = (line: CostedLine, key: string, current: SlicerFigures | null) => (
+  const row = (
+    line: CostedLine,
+    key: string,
+    current: SlicerFigures | null,
+    warning: QuoteRow['warning'] = null
+  ) => (
     <tr key={key}>
       <td className={CELL}>
         {line.description}
         {line.detail && <span className="block text-xs text-content-secondary">{line.detail}</span>}
+        {warning && !current && (
+          <span className="block text-xs text-warning">{QUOTING_TEXT.warning[warning]}</span>
+        )}
       </td>
       <td className={NUM}>{line.quantity}</td>
       <td className={NUM}>{(line.grams * line.quantity).toFixed(0)}</td>
@@ -125,7 +134,7 @@ export function InternalBreakdownView({
   );
 
   return (
-    <div className="text-sm text-content-primary flex flex-col gap-[var(--space-md)]">
+    <div className="text-sm text-content flex flex-col gap-[var(--space-md)]">
       <p className="text-content-secondary">
         {i.usesCalibratedEstimates
           ? t('quoting.internal.calibrated', {
@@ -155,7 +164,7 @@ export function InternalBreakdownView({
           <tbody>
             {source.rows.map((r, idx) => {
               const line = quote.items.at(idx);
-              return line ? row(line, r.key, r.slicer) : null;
+              return line ? row(line, r.key, r.slicer, r.warning) : null;
             })}
             {quote.baseplate && row(quote.baseplate, BASEPLATE_ROW_KEY, source.baseplateSlicer)}
           </tbody>

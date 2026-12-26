@@ -54,6 +54,7 @@ import { buildThreeMFPrintSettings } from '@/shared/generation/stlTo3mf';
 import { getLinkedDesignIds } from '@/features/design-linking';
 import { planLayoutBinExport } from './planLayoutBinExport';
 import type { LoadedDesign } from './planLayoutBinExport';
+import { withPlainBinDesigns } from './plainBinDesigns';
 // Deep import (not the barrel): same lazy-chunk rationale as the helpers above.
 import { planLabelPlateExport } from './planLabelPlateExport';
 import { dedupeFileNames } from './dedupeFileNames';
@@ -91,10 +92,10 @@ export function useLayoutExport(): UseLayoutExportReturn {
       primeExportFolder();
       const layout = useLayoutStore.getState().layout;
       const printSettings = useSettingsStore.getState().settings.printSettings;
-      const bins = layout.bins;
-      const designIds = getLinkedDesignIds(bins);
+      const designIds = getLinkedDesignIds(layout.bins);
+      const { bins, designs: plainDesigns } = withPlainBinDesigns(layout);
 
-      if (designIds.length === 0) {
+      if (designIds.length === 0 && plainDesigns.length === 0) {
         useToastStore.getState().addToast(t('layoutExport.noLinkedBins'), 'error');
         return false;
       }
@@ -120,7 +121,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
         }
 
         // Resolve linked designs; failures become "missing" in the plan.
-        const loaded: LoadedDesign[] = [];
+        const loaded: LoadedDesign[] = [...plainDesigns];
         for (const id of designIds) {
           const res = await loadDesign(id);
           loaded.push({ id, design: isOk(res) ? res.value : null });

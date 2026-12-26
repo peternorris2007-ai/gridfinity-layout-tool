@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { isRealLayoutId } from '@/core/constants';
+import type { LayoutId } from '@/core/types';
 import {
   DEFAULT_PRICING_RATES,
   sanitizeRates,
@@ -52,19 +54,50 @@ export function sanitizeBusiness(value: unknown): BusinessDetails {
   };
 }
 
+export type LayoutFigures = Readonly<Record<string, SlicerFigures>>;
+
+export interface FiguresOwner {
+  readonly id: LayoutId | null;
+  readonly name: string;
+}
+
+const NO_FIGURES: LayoutFigures = {};
+
+/** An unsaved layout has no id of its own yet. */
+const figuresKey = ({ id, name }: FiguresOwner): string =>
+  id !== null && isRealLayoutId(id) ? id : name;
+
+/** Renaming keeps them, because they are stored by id. */
+export function slicerFiguresFor(
+  stored: Partial<Record<string, LayoutFigures>>,
+  layout: FiguresOwner
+): LayoutFigures {
+  return (
+    stored[figuresKey(layout)] ??
+    stored[layout.name] ??
+    stored[layout.name.replace(/ \(imported\)$/, '')] ??
+    NO_FIGURES
+  );
+}
+
 interface QuotingState {
   rates: PricingRates;
   business: BusinessDetails;
   delivery: boolean;
   channel: PriceChannel;
-  /** Keyed by layout name, then by row key (see `useQuoteInput`). */
+  /**
+   * Keyed by layout id, then by row key. Figures from before that sit under the
+   * layout's name: read through `slicerFiguresFor`.
+   */
   slicerOverrides: Partial<Record<string, Record<string, SlicerFigures>>>;
   setBusiness: (patch: Partial<BusinessDetails>) => void;
   setRate: <K extends keyof PricingRates>(key: K, value: PricingRates[K]) => void;
   resetRates: () => void;
   setDelivery: (delivery: boolean) => void;
   setChannel: (channel: PriceChannel) => void;
-  setSlicerFigures: (layoutKey: string, rowKey: string, figures: SlicerFigures | null) => void;
+  setSlicerFigures: (layout: FiguresOwner, rowKey: string, figures: SlicerFigures | null) => void;
+  /** Replaces all of a layout's figures. */
+  setLayoutFigures: (layout: FiguresOwner, figures: LayoutFigures) => void;
 }
 
 const noopStorage = {
@@ -81,17 +114,22 @@ function sanitizeFigures(value: unknown): SlicerFigures | null {
     : null;
 }
 
+/** Drops anything that is not a pair of usable figures. */
+export function sanitizeFiguresByRow(rows: unknown): Record<string, SlicerFigures> {
+  const clean: Record<string, SlicerFigures> = {};
+  if (typeof rows !== 'object' || rows === null) return clean;
+  for (const [rowKey, figures] of Object.entries(rows as Record<string, unknown>)) {
+    const f = sanitizeFigures(figures);
+    if (f) clean[rowKey] = f;
+  }
+  return clean;
+}
+
 function sanitizeOverrides(value: unknown): Record<string, Record<string, SlicerFigures>> {
   if (typeof value !== 'object' || value === null) return {};
   const out: Record<string, Record<string, SlicerFigures>> = {};
   for (const [layoutKey, rows] of Object.entries(value as Record<string, unknown>)) {
-    if (typeof rows !== 'object' || rows === null) continue;
-    const clean: Record<string, SlicerFigures> = {};
-    for (const [rowKey, figures] of Object.entries(rows as Record<string, unknown>)) {
-      const f = sanitizeFigures(figures);
-      if (f) clean[rowKey] = f;
-    }
-    out[layoutKey] = clean;
+    out[layoutKey] = sanitizeFiguresByRow(rows);
   }
   return out;
 }
@@ -111,13 +149,17 @@ export const useQuotingStore = create<QuotingState>()(
       resetRates: () => set({ rates: DEFAULT_PRICING_RATES }),
       setDelivery: (delivery) => set({ delivery }),
       setChannel: (channel) => set({ channel }),
-      setSlicerFigures: (layoutKey, rowKey, figures) =>
+      setLayoutFigures: (layout, figures) =>
+        set((state) => ({
+          slicerOverrides: { ...state.slicerOverrides, [figuresKey(layout)]: { ...figures } },
+        })),
+      setSlicerFigures: (layout, rowKey, figures) =>
         set((state) => {
-          const kept = Object.entries(state.slicerOverrides[layoutKey] ?? {}).filter(
+          const kept = Object.entries(slicerFiguresFor(state.slicerOverrides, layout)).filter(
             ([key]) => key !== rowKey
           );
           const rows = Object.fromEntries(figures ? [...kept, [rowKey, figures]] : kept);
-          return { slicerOverrides: { ...state.slicerOverrides, [layoutKey]: rows } };
+          return { slicerOverrides: { ...state.slicerOverrides, [figuresKey(layout)]: rows } };
         }),
     }),
     {

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { ReactElement } from 'react';
 import { render, act } from '@testing-library/react';
+import { STAGING_ID } from '@/core/constants';
 import { useLayoutStore } from '@/core/store/layout';
 import { createTestLayout, createTestBin } from '@/test/testUtils';
 import { binId, designId } from '@/core/types';
@@ -40,9 +41,23 @@ describe('LayoutExportDialog', () => {
     exportLayout.mockReset();
   });
 
-  it('explains the linking gap when bins exist but none are linked', () => {
+  it('exports bins that have no design of their own', () => {
     useLayoutStore.setState({
-      layout: createTestLayout({ bins: [createTestBin({ id: binId('unlinked') })] }),
+      layout: createTestLayout({ bins: [createTestBin({ id: binId('plain') })] }),
+    });
+
+    render(<LayoutExportDialog open onClose={vi.fn()} />);
+
+    expect(lastProps().noMeshWarning).toBeNull();
+    expect(lastProps().warningBanner).toBeNull();
+    expect(lastProps().canExport).toBe(true);
+  });
+
+  it('explains the linking gap when the only bins are stashed and unlinked', () => {
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        bins: [createTestBin({ id: binId('unlinked'), layerId: STAGING_ID })],
+      }),
     });
 
     render(<LayoutExportDialog open onClose={vi.fn()} />);
