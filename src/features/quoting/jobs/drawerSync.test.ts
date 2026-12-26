@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { binId, gridUnits, layoutId } from '@/core/types';
+import { baseplateDesignId, binId, gridUnits, layoutId } from '@/core/types';
 import type { Layout, LayoutId } from '@/core/types';
 import { useLayoutStore } from '@/core/store/layout';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -79,6 +79,18 @@ describe('the drawer in the editor and its copy in the job', () => {
     expect(useLayoutStore.getState().layout.bins[0]?.label).toBe('Spoons');
     await syncOpenDrawer(activate);
     expect(labels(findJob(jobId))).toEqual(['Spoons']);
+  });
+
+  it("leaves this device's baseplate library entry out of the job", async () => {
+    const before = h.state.docs;
+    const activeBaseplateId = baseplateDesignId('baseplate-here');
+    activate({ ...named('Forks'), activeBaseplateId }, L1);
+    await syncOpenDrawer(activate);
+    expect(h.state.docs).toBe(before);
+
+    await onOtherDevice('Spoons');
+    await syncOpenDrawer(activate);
+    expect(useLayoutStore.getState().layout.activeBaseplateId).toBe(activeBaseplateId);
   });
 
   it('keeps both versions when both sides changed', async () => {

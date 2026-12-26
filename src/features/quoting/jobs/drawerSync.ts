@@ -14,6 +14,7 @@ import { generateUUID } from '@/shared/utils/uuid';
 import { slicerFiguresFor, useQuotingStore, type LayoutFigures } from '../store/quotingStore';
 import { QUOTING_TEXT } from '../text';
 import { clientProjectName } from '../utils/clientContents';
+import { same } from '../workspace/merge';
 import { workspace } from '../workspace/workspace';
 import { captureLayout, restoreLayout, type DesignIds } from './drawerLayout';
 import type { JobDrawer } from './job';
@@ -72,7 +73,14 @@ async function fetchDrawer(
   const now = useLayoutStore.getState();
   // Edited or closed while this was loading: the next round looks again.
   if (!restored || now.layout !== shown || now.activeLayoutId !== id) return false;
-  activate(restored.layout, id);
+  // The baseplate library entry would bring its own settings back, so it only stays while they agree.
+  const samePlate = same(shown.baseplateParams, restored.layout.baseplateParams);
+  activate(
+    samePlate && shown.activeBaseplateId
+      ? { ...restored.layout, activeBaseplateId: shown.activeBaseplateId }
+      : restored.layout,
+    id
+  );
   useQuotingStore.getState().setLayoutFigures({ id, name: restored.layout.name }, drawer.figures);
   await saveOpenLayout();
   await linkOpenLayout(id, jobId, drawer, restored.designIds);

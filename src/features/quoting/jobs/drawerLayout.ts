@@ -66,6 +66,8 @@ export async function captureLayout(
   const jobIdOf = (id: string): string => inJob.get(id) ?? id;
   const full = {
     ...layout,
+    // Points into this device's own baseplate library. The settings travel in `baseplateParams`.
+    activeBaseplateId: undefined,
     bins: layout.bins.map((b) =>
       b.linkedDesignId ? { ...b, linkedDesignId: jobIdOf(b.linkedDesignId) } : b
     ),
