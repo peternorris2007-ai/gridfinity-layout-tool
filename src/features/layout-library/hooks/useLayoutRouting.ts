@@ -94,6 +94,8 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
       // A plan or changes link opens after an async decode. Until its opener
       // clears it, routing must not replace the URL, or a stale-bundle reload loses it.
       if (getPlanLinkFromURL() !== null || changeLinkInAddressBar()) return true;
+      // The importer that reads `#share=` is a lazy chunk, so it can load after this runs.
+      if (window.location.hash.startsWith('#share=')) return true;
       if (checkUrl) {
         const urlInfo = parseLayoutFromURL();
         if (urlInfo && !findEntry(urlInfo.layoutId)) return true;
