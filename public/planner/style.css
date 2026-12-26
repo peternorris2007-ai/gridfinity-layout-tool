@@ -22,12 +22,12 @@ main{display:grid;grid-template-rows:minmax(0,1.12fr) minmax(0,1fr)}
 #cut input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 #cut:focus-within i{outline:3px solid var(--tape)}
 #loupe{position:absolute;width:132px;height:132px;border-radius:50%;border:3px solid #fff;box-shadow:0 3px 14px #0009;pointer-events:none;z-index:3}
-#tag{position:absolute;left:10px;bottom:10px;margin:0;padding:3px 10px;border-radius:99px;background:#081e22d9;color:#fff;font-size:14px;pointer-events:none;max-width:calc(100% - 20px)}#tag:empty{display:none}
+#tag{position:absolute;left:10px;right:10px;bottom:10px;margin:0 auto;width:fit-content;padding:3px 10px;border-radius:99px;background:#081e22d9;color:#fff;font-size:14px;pointer-events:none}#tag:empty{display:none}
 #panel{overflow-y:auto;overscroll-behavior:contain}
 #panel>div{padding:26px 20px 36px;display:grid;gap:20px;max-width:620px;margin:auto}
 h2{font-size:40px;line-height:1.05;margin:0}h3{font-size:26px;line-height:1.1;margin:6px 0 -4px}
 p{margin:0}.note{color:var(--soft);font-size:15px}.note.warn{color:var(--redink);font-weight:600}
-.size{color:var(--hi);font-size:42px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums}.size small{font-family:Manrope,sans-serif;font-size:16px;font-weight:500;color:var(--soft);white-space:nowrap}
+.size{color:var(--hi);font-size:42px;line-height:1.05;font-weight:700;font-variant-numeric:lining-nums}.size small{font-family:Manrope,sans-serif;font-size:16px;font-weight:500;color:var(--soft);white-space:nowrap}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.grow>.btn{flex:1 1 150px}.fill{flex:1}
 .btn{font-family:inherit;display:inline-flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:6px 18px;border:1px solid var(--tape);border-radius:99px;background:none;color:var(--hi);font-size:16px;font-weight:600;line-height:1.1;text-decoration:none;cursor:pointer}
 .btn.main{background:var(--foil);border-color:#0000;background-origin:border-box;color:var(--on)}.btn.small{min-height:44px;font-size:15px;padding:4px 16px;border-color:var(--line);color:var(--soft)}.btn.small.main{border-color:#0000;color:var(--on)}.btn.danger{color:var(--redink)}.btn.wide{width:100%}
