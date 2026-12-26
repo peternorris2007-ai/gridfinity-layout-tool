@@ -1,5 +1,5 @@
 /**
- * Dialog for exporting the whole active layout (linked bins + baseplate) as a
+ * Dialog for exporting the whole active layout (bins + baseplate) as a
  * ZIP. Reuses the shared ExportDialog: the filename field names the ZIP archive,
  * while the per-file names inside come from each linked design.
  */
@@ -15,6 +15,7 @@ import {
 } from '@/shared/components/ExportDialog';
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
 import { getLinkedBins } from '@/features/design-linking';
+import { isPlainBin } from './plainBinDesigns';
 import { useLayoutExport } from './useLayoutExport';
 
 function sanitizeName(name: string): string {
@@ -45,9 +46,12 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
   });
   const format: ExportFileFormat = config.format ?? 'stl';
 
-  const linkedCount = useMemo(() => getLinkedBins(bins).length, [bins]);
+  const exportableCount = useMemo(
+    () => getLinkedBins(bins).length + bins.filter(isPlainBin).length,
+    [bins]
+  );
   const totalCount = bins.length;
-  const skipped = totalCount - linkedCount;
+  const skipped = totalCount - exportableCount;
 
   const zipBaseName =
     config.style === 'custom' && config.customName.trim()
@@ -96,7 +100,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
       onFileNameConfigChange={setConfig}
       fileName={`${zipBaseName}.zip`}
       displayExtension=".zip"
-      canExport={linkedCount > 0 && !isExporting}
+      canExport={exportableCount > 0 && !isExporting}
       isExporting={isExporting}
       onDownload={handleDownload}
       downloadLabel={t('layoutExport.download')}
@@ -109,7 +113,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
           : null
       }
       noMeshWarning={
-        linkedCount > 0
+        exportableCount > 0
           ? null
           : totalCount === 0
             ? t('layoutExport.noBins')

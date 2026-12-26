@@ -130,6 +130,18 @@ describe('useLayoutExport', () => {
     expect(h.poolRelease).toHaveBeenCalledTimes(1);
   });
 
+  it('exports plain bins next to linked ones', async () => {
+    const plain = { ...createTestBin({ x: gridUnits(3) }), x: gridUnits(3) };
+    const { layout } = useLayoutStore.getState();
+    useLayoutStore.setState({ layout: { ...layout, bins: [...layout.bins, plain] } });
+    const { result } = renderHook(() => useLayoutExport());
+
+    expect(await result.current.exportLayout('stl', 'my-zip', CONFIG)).toBe(true);
+
+    expect(h.bridge.exportBin).toHaveBeenCalledTimes(3);
+    expect(h.loadDesign).toHaveBeenCalledTimes(2);
+  });
+
   it('exports lid/divider companion parts via the combined flow', async () => {
     // Single slotted design → removable dividers → combined export path.
     h.loadDesign.mockImplementation((id: string) =>
