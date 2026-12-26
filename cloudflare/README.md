@@ -10,7 +10,7 @@ Serves the static build from Cloudflare Workers behind one shared password. The 
 
 ## Setup
 
-1. In Cloudflare, create a Worker by importing this repository. Keep the suggested deploy command, `npx wrangler deploy`; the config runs the build itself.
+1. In Cloudflare, create a Worker by importing this repository. Keep the suggested deploy command, `npx wrangler deploy`; the config runs the build itself. Keep the suggested build command, `pnpm run build`, too: it is the one that type-checks. `build:hosted` leaves that out, because Cloudflare's build machine ran out of memory doing it twice (exit code 137).
 2. Under the Worker's settings, add a secret named `SITE_PASSWORD`, at least 10 characters. Until then every page answers 503.
 
 The deploy creates the storage itself, on the free plan. Never remove or rename the `Workspace` class or its migration: a migration that deletes the class deletes every job.
