@@ -1,0 +1,21 @@
+.job-plan {
+  flex: none;
+  width: 112px;
+}
+
+.job-plan svg {
+  display: block;
+  width: 100%;
+  max-height: 96px;
+}
+
+.job-plan .drawer {
+  fill: #efeae6;
+}
+
+/* Too small to read at this size. */
+.job-plan .label,
+.job-plan .dim,
+.job-plan .dimtext {
+  display: none;
+}

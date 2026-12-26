@@ -21,4 +21,15 @@ describe('useClientModeStore', () => {
     const again = await import('./clientMode');
     expect(again.useClientModeStore.getState().open).toBe(false);
   });
+
+  it('remembers which job it was showing', async () => {
+    const first = await import('./clientMode');
+    first.useClientModeStore.getState().setOpen(true, 'job-1');
+
+    vi.resetModules();
+    const reloaded = await import('./clientMode');
+    expect(reloaded.useClientModeStore.getState()).toMatchObject({ open: true, jobId: 'job-1' });
+    reloaded.useClientModeStore.getState().setOpen(true);
+    expect(reloaded.useClientModeStore.getState().jobId).toBeNull();
+  });
 });

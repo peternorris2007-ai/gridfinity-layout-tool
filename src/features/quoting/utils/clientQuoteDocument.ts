@@ -232,13 +232,17 @@ td { padding: 1.8mm 2mm; border-bottom: 1px solid #e6dfda; vertical-align: top; 
 tr { break-inside: avoid; }
 .n { width: 8mm; color: #6b5f5c; }
 .r { text-align: right; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
-.part { margin-top: 10mm; }
-.part + .part { break-before: page; margin-top: 0; }
+.part { break-before: page; }
+.part figure { margin-bottom: 5mm; }
+.part figure svg { max-height: 70mm; }
+.part td { padding: 1mm 2mm; }
 .part h2 { font-family: Marcellus, Georgia, serif; font-weight: 400; font-size: 15pt; margin: 0 0 4mm; }
 .sum td { border-bottom: 0; font-weight: 500; }
 .totals { margin: 6mm 0 0 auto; width: 92mm; break-inside: avoid; }
 .totals td { border: 0; padding: 1.2mm 2mm; }
-.totals .grand td { border-top: 1px solid #4a1620; padding-top: 3mm; font-size: 15pt; color: #4a1620; }
+.totals .grand td { border-top: 1px solid #4a1620; border-bottom: 0; padding-top: 3mm; font-size: 15pt; color: #4a1620; }
+.totals.brief { width: 100%; }
+.brief td { border-bottom: 1px solid #e6dfda; padding: 2.6mm 2mm; }
 .note { margin-top: 9mm; color: #6b5f5c; font-size: 9pt; break-inside: avoid; }
 .terms { margin-top: 5mm; font-size: 9pt; break-inside: avoid; }
 .terms h3 { font-size: 9pt; font-weight: 500; margin: 0 0 1mm; }
@@ -327,8 +331,14 @@ export function clientQuoteHtml({
     return `<section class="part"><h2>${esc(clientProjectName(drawer.name))}</h2>${figure}\n${itemTable(rows)}</section>`;
   });
 
+  // Several drawers: the first page has it all in brief, then a page for each.
+  const components = single
+    ? [['Storage components', quote.componentsTotal] as const]
+    : drawers.map((d) => [clientProjectName(d.name), drawerTotal(d)] as const);
   const totals: string[] = [
-    `<tr><td>Storage components</td><td class="r">${m(quote.componentsTotal)}</td></tr>`,
+    ...components.map(
+      ([name, price]) => `<tr><td>${esc(name)}</td><td class="r">${m(price)}</td></tr>`
+    ),
     `<tr><td>Design, layout and setup</td><td class="r">${m(quote.setupLine)}</td></tr>`,
     `<tr><td>${quote.deliveryLine > 0 ? 'Packaging and courier delivery' : 'Collection'}</td><td class="r">${m(quote.deliveryLine)}</td></tr>`,
   ];
@@ -384,11 +394,12 @@ export function clientQuoteHtml({
   <div class="project">${esc(clientSafe(project))}</div>
   <div class="subtitle">${heading.replace(/^[^:]*:\s*/, '')}</div>
 </section>
-${sections.join('\n')}
-<table class="totals"><tbody>${totals.join('')}</tbody></table>
+${single ? sections.join('') : ''}
+<table class="totals${single ? '' : ' brief'}"><tbody>${totals.join('')}</tbody></table>
 <p class="note">All components are custom-made to your exact drawer dimensions in a high-durability material engineered for daily kitchen use.</p>
 ${terms}
 ${foot}
+${single ? '' : sections.join('\n')}
 </body>
 </html>`;
 }

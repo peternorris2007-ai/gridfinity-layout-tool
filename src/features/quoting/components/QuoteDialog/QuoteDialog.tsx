@@ -19,6 +19,7 @@ import { buildPriceList, priceListMarkdown } from '../../utils/priceList';
 import { clientProjectName } from '../../utils/clientContents';
 import { clientQuoteHtml, quoteReference } from '../../utils/clientQuoteDocument';
 import { printDocument } from '../../utils/printDocument';
+import { today } from '../../utils/today';
 import { buildShoppingList, shoppingListMarkdown } from '../../utils/shoppingList';
 import { ClientQuoteView } from '../ClientQuoteView';
 import { InternalBreakdownView } from '../InternalBreakdownView';
@@ -35,12 +36,6 @@ interface QuoteDialogProps {
 }
 
 const closeQuote = () => useViewStore.getState().setQuoteOpen(false);
-
-function today(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
 
 export function QuoteDialog({ open = true, onClose = closeQuote }: QuoteDialogProps) {
   const t = useTranslation();

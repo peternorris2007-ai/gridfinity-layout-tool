@@ -2,6 +2,8 @@ import { useState, useRef, useEffect, Suspense } from 'react';
 import { useLayoutStore } from '@/core/store/layout';
 import { useMobileStore } from '@/core/store';
 import { useViewStore } from '@/core/store/view';
+import { useJobsStore } from '@/core/store/jobs';
+import { QUOTING_TEXT } from '@/features/quoting/text';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useMutations } from '@/shared/contexts';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
@@ -283,6 +285,20 @@ export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHea
                 strokeLinejoin="round"
                 strokeWidth={2}
                 d="M9 7h6m-6 4h6m-6 4h3M7 3h10a2 2 0 012 2v16l-3-2-2 2-2-2-2 2-2-2-3 2V5a2 2 0 012-2z"
+              />
+            </svg>
+          </IconButton>
+          <IconButton
+            onClick={() => useJobsStore.getState().setOpen(true)}
+            aria-label={QUOTING_TEXT.jobs.button}
+            title={QUOTING_TEXT.jobs.button}
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M4 8h16v11a1 1 0 01-1 1H5a1 1 0 01-1-1V8zm5 0V6a2 2 0 012-2h2a2 2 0 012 2v2M4 13h16"
               />
             </svg>
           </IconButton>

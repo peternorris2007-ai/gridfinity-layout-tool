@@ -104,6 +104,7 @@ describe('a quote for several drawers', () => {
     expect(doc.match(/<svg/g)).toHaveLength(2);
     expect(doc).toContain('<h2>Drawer 2</h2>');
     expect(doc.match(/This drawer/g)).toHaveLength(2);
+    expect(doc.indexOf('class="grand"')).toBeLessThan(doc.indexOf('<h2>Drawer 1</h2>'));
     expect(quote.setupBreakdown.setupFees).toBe(rates.setupFeePerDrawer * 2);
     const parts = [...quote.items, quote.baseplate, ...quote.furtherBaseplates];
     expect(quote.componentsTotal).toBeCloseTo(

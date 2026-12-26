@@ -117,4 +117,26 @@ describe('private hosting worker', () => {
     const Cookie = cookieFrom(await login(PASSWORD));
     expect((await handleRequest(get('/api/share', { Cookie }), env())).status).toBe(503);
   });
+
+  it('hands workspace requests to storage only after signing in', async () => {
+    const seen: string[] = [];
+    const e = env({
+      WORKSPACE: {
+        idFromName: (name) => name,
+        get: () => ({
+          fetch: async (request) => {
+            seen.push(new URL(request.url).pathname);
+            return Response.json({ ok: true });
+          },
+        }),
+      },
+    });
+    expect((await handleRequest(get('/api/workspace'), e)).status).toBe(401);
+    expect(seen).toEqual([]);
+    const Cookie = cookieFrom(await login(PASSWORD, '/', e));
+    expect((await handleRequest(get('/api/workspace', { Cookie }), e)).status).toBe(200);
+    expect((await handleRequest(get('/api/workspace/job-1', { Cookie }), e)).status).toBe(200);
+    expect((await handleRequest(get('/api/workspaces', { Cookie }), e)).status).toBe(503);
+    expect(seen).toEqual(['/api/workspace', '/api/workspace/job-1']);
+  });
 });
