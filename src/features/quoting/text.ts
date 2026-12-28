@@ -97,4 +97,68 @@ export const QUOTING_TEXT = {
       none: 'Saved in this browser only. This copy of the tool has no online storage.',
     },
   },
+  backup: {
+    button: 'Backups',
+    overdue: 'Backups have stopped',
+    title: 'Backups',
+    intro:
+      'Your jobs, quotes, rates, business details and drawer photos are saved online. A backup is a second copy that you keep yourself.',
+    driveTitle: 'Every night, to your Google Drive',
+    drive:
+      'A small script in your own Google account saves a new copy every night. It is free, and nobody else can see the copies unless you share the folder.',
+    checking: 'Checking',
+    unknown: 'Needs the online tool and a connection.',
+    off: 'Not set up yet.',
+    waiting: 'Set up, but no backup has arrived yet.',
+    last: (when: string) => `Last backup: ${when}.`,
+    stale: (when: string) =>
+      `The last backup was on ${when}. Something stopped it: set it up again, or run the script by hand to see why.`,
+    photosLeft: (n: number) =>
+      `${n} ${n === 1 ? 'photo follows' : 'photos follow'} with the next backup.`,
+    setUp: 'Set up',
+    setUpAgain: 'Set up again',
+    againTitle: 'Set up again?',
+    againMessage:
+      'This makes a new key, and the script you have now stops working until you paste the new one over it.',
+    cancel: 'Cancel',
+    failed: 'That did not work. Check your connection and try again.',
+    copy: 'Copy the script',
+    copied: 'Copied',
+    copyFailed: 'Could not copy. Select the text in the box and copy it yourself.',
+    script: 'Script',
+    openGoogle: 'Open Google Apps Script',
+    stepsIntro: 'About five minutes, on a computer:',
+    steps: [
+      'Copy the script. It holds a key that can read all your jobs, so paste it nowhere else.',
+      'Open Google Apps Script with the Google account that should keep the backups.',
+      'Delete the few lines that are there, paste the script, save it, and press Run.',
+      'Google asks for permission. It says that it has not verified the app, because the app is your own script. Choose Advanced, then "Go to Untitled project", select everything and continue.',
+      'Come back here. This page shows the time of the first backup.',
+    ],
+    copyTitle: 'Now, as a file',
+    save: 'Save a copy',
+    saving: 'Collecting your photos',
+    fileName: (day: string) => `Drawer backup ${day}.json`,
+    saved: 'Backup saved.',
+    savedWithout: (n: number) =>
+      `Backup saved, but without ${n} ${n === 1 ? 'photo' : 'photos'} that could not be fetched.`,
+    restoreTitle: 'Put something back',
+    restore:
+      'Choose a backup file. You then see what is different, and nothing changes until you say so.',
+    choose: 'Choose a backup',
+    addPhotos: 'Add photos',
+    notABackup: 'That is not a backup file from this tool.',
+    from: (when: string) => `Backup from ${when}`,
+    nothing: 'Everything in this backup is already here.',
+    gone: (jobs: number, quotes: number) =>
+      `Bring back what is no longer here: ${jobs} ${jobs === 1 ? 'job' : 'jobs'}, ${quotes} ${quotes === 1 ? 'quote' : 'quotes'}`,
+    changed: (clients: readonly string[]) =>
+      `Go back to the older version of: ${clients.join('; ')}`,
+    settings: 'Go back to the older rates and business details',
+    missing: (n: number) =>
+      `${n} ${n === 1 ? 'photo is' : 'photos are'} not in the file. Add ${n === 1 ? 'it' : 'them'} from the Photos folder beside the backup, or go on without.`,
+    putBack: 'Put back',
+    done: 'Put back.',
+    notOnline: 'Wait until your jobs are saved online, then try again.',
+  },
 } as const;

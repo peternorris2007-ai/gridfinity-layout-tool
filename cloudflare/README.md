@@ -4,6 +4,7 @@ Serves the static build from Cloudflare Workers behind one shared password. The 
 
 - `privateSite.ts`: password page, signed one-year session cookie, security headers, app-route fallback
 - `workspace.ts`: storage for jobs, given quotes and rates, a Durable Object behind the same password
+- `backup.ts`: read-only access for the nightly backup, with a key of its own
 - `photoReading.ts`: lists a drawer's contents from its photo, with Claude
 - `worker.ts`: the entry point
 - `wrangler.jsonc` (repo root): build command, files, login rate limit, storage binding and its migration
@@ -16,6 +17,8 @@ Serves the static build from Cloudflare Workers behind one shared password. The 
 The deploy creates the storage itself, on the free plan. Never remove or rename the `Workspace` class or its migration: a migration that deletes the class deletes every job.
 
 Photo reading is off, and its button hidden, until the Worker has a secret named `ANTHROPIC_API_KEY`: a key from the Claude Console, which bills each reading (about $0.05) to that account. Opus 5.6 needs the organization's 30-day data retention on.
+
+Backups: Jobs, then Backups, gives the owner a script to paste into Google Apps Script. It saves a file and the new photos to their Google Drive every night, and holds a key that can only read. Changing the site password does not end that key; setting the backup up again does.
 
 Changing `SITE_PASSWORD` signs every device out. Each push to the connected branch deploys again.
 

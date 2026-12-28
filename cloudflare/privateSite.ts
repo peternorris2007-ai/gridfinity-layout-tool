@@ -3,6 +3,7 @@
  * the quote tool shows costs and markups. See cloudflare/README.md.
  */
 import apiUnavailable from '../docker/self-hosted/503.json';
+import { BACKUP_PATH } from './backup';
 import { handlePhotoReading, PHOTO_READING_PATH } from './photoReading';
 import { WORKSPACE_PATH } from './workspace';
 
@@ -246,12 +247,20 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
       : serveAsset(request, env);
   }
 
+  const under = (path: string): boolean => `${url.pathname}/`.startsWith(`${path}/`);
+  const toStorage = async (storage: NonNullable<Env['WORKSPACE']>): Promise<Response> =>
+    secured(await storage.get(storage.idFromName('main')).fetch(request));
+  // The backup script has a key instead of a session. The storage checks it.
+  if (env.WORKSPACE && under(BACKUP_PATH) && request.headers.has('Authorization')) {
+    return toStorage(env.WORKSPACE);
+  }
+
   const nowSeconds = Math.floor(Date.now() / 1000);
   const secondsLeft = await sessionSecondsLeft(request, password, nowSeconds);
   if (secondsLeft === 0) return loginPage(url.pathname + url.search, '', 401);
 
-  if (env.WORKSPACE && `${url.pathname}/`.startsWith(`${WORKSPACE_PATH}/`)) {
-    return secured(await env.WORKSPACE.get(env.WORKSPACE.idFromName('main')).fetch(request));
+  if (env.WORKSPACE && (under(WORKSPACE_PATH) || under(BACKUP_PATH))) {
+    return toStorage(env.WORKSPACE);
   }
   if (url.pathname === PHOTO_READING_PATH) {
     return secured(await handlePhotoReading(request, env.ANTHROPIC_API_KEY));
