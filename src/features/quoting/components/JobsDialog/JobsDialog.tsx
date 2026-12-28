@@ -3,11 +3,13 @@ import { useStore } from 'zustand';
 import { Button, Card, Dialog, Field, Input } from '@/design-system';
 import { useJobsStore } from '@/core/store/jobs';
 import { useTranslation } from '@/i18n';
+import { useDriveBackup } from '../../hooks/useDriveBackup';
 import { useJobs } from '../../hooks/useJobs';
 import { quotesFor } from '../../jobs/job';
 import { createJob } from '../../jobs/jobActions';
 import { QUOTING_TEXT } from '../../text';
 import { workspace } from '../../workspace/workspace';
+import { BackupView } from '../BackupView';
 import { JobView } from '../JobView';
 
 const text = QUOTING_TEXT.jobs;
@@ -86,24 +88,47 @@ export function JobsDialog() {
   const { jobId, showJob } = useJobsStore();
   const job = useJobs().find((j) => j.id === jobId);
   const status = useStore(workspace.store, (s) => s.status);
+  const drive = useDriveBackup();
+  const [backups, setBackups] = useState(false);
+  const title = job ? job.client || text.untitled : text.title;
   return (
     <Dialog.Root open onClose={closeJobs} size="3xl" height="fixed" fullScreen="mobile">
       <Dialog.Header
-        title={job ? job.client || text.untitled : text.title}
+        title={backups ? QUOTING_TEXT.backup.title : title}
         bordered
         closeAriaLabel={t('common.close')}
       />
       <Dialog.Body>
-        {job ? (
+        {backups ? (
+          <BackupView
+            drive={drive}
+            onBack={() => {
+              setBackups(false);
+              showJob(null);
+            }}
+          />
+        ) : job ? (
           <JobView key={job.id} job={job} onBack={() => showJob(null)} onClose={closeJobs} />
         ) : (
           <JobList onPick={showJob} />
         )}
       </Dialog.Body>
       <Dialog.Footer bordered>
-        <p className="w-full text-xs text-content-secondary" role="status">
-          {text.status[status]}
-        </p>
+        <div className="flex w-full flex-wrap items-center justify-between gap-[var(--space-sm)]">
+          <p className="text-xs text-content-secondary" role="status">
+            {text.status[status]}
+          </p>
+          {!backups && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={drive.stale ? 'text-warning' : ''}
+              onClick={() => setBackups(true)}
+            >
+              {drive.stale ? QUOTING_TEXT.backup.overdue : QUOTING_TEXT.backup.button}
+            </Button>
+          )}
+        </div>
       </Dialog.Footer>
     </Dialog.Root>
   );

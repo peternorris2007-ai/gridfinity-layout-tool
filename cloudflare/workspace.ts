@@ -4,6 +4,8 @@
  * device that was offline can never overwrite newer work without knowing.
  */
 
+import { BACKUP_PATH, BackupAccess, type Sql } from './backup';
+
 export const WORKSPACE_PATH = '/api/workspace';
 const MAX_BODY_BYTES = 1_500_000;
 const MAX_PAGE_BYTES = 4_000_000;
@@ -12,10 +14,6 @@ const DOC_ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const LAZY_ID = /^photo-/;
 
 type SqlValue = string | number | null;
-
-interface Sql {
-  exec(query: string, ...values: SqlValue[]): { toArray(): Record<string, SqlValue>[] };
-}
 
 export interface WorkspaceState {
   readonly storage: { readonly sql: Sql };
@@ -39,6 +37,7 @@ const docResponse = (row: Record<string, SqlValue>, status: number): Response =>
 
 export class Workspace {
   private readonly sql: Sql;
+  private readonly backup: BackupAccess;
 
   constructor(state: WorkspaceState) {
     this.sql = state.storage.sql;
@@ -46,10 +45,15 @@ export class Workspace {
       'CREATE TABLE IF NOT EXISTS docs (id TEXT PRIMARY KEY, rev INTEGER NOT NULL, body TEXT)'
     );
     this.sql.exec('CREATE UNIQUE INDEX IF NOT EXISTS docs_rev ON docs (rev)');
+    this.backup = new BackupAccess(this.sql, {
+      changes: (since) => this.changes(since),
+      doc: (id) => this.serve(id),
+    });
   }
 
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname.startsWith(BACKUP_PATH)) return this.backup.fetch(request);
     const id = url.pathname.slice(WORKSPACE_PATH.length + 1);
     if (id === '') {
       return request.method === 'GET'
@@ -57,12 +61,14 @@ export class Workspace {
         : json({ error: 'method' }, 405);
     }
     if (!DOC_ID.test(id)) return json({ error: 'id' }, 400);
-    if (request.method === 'GET') {
-      const row = this.read(id);
-      return row ? docResponse(row, 200) : json({ error: 'missing' }, 404);
-    }
+    if (request.method === 'GET') return this.serve(id);
     if (request.method === 'PUT') return this.write(id, request);
     return json({ error: 'method' }, 405);
+  }
+
+  private serve(id: string): Response {
+    const row = this.read(id);
+    return row ? docResponse(row, 200) : json({ error: 'missing' }, 404);
   }
 
   private read(id: string): Record<string, SqlValue> | undefined {

@@ -16,6 +16,7 @@ Costing and client quotes. The header's Quote button opens the quote of one layo
 - `jobs/drawerSync.ts`: keeps the open layout and its drawer in the job the same
 - `jobs/photoPlan.ts`: drawers planned from a photo; the photo is a document of its own, kept online only
 - `components/PhotoPlanner`: the photo planner in `public/planner/`, for a job or on its own at `/?photo`. `components/PhotoReturn` leads back to it from the layout tool
+- `backup/`: the backup file with its restore, and `driveScript.gs`, which runs in the owner's Google account
 - `jobs/jobQuote.ts`: one quote over several drawers
 - `text.ts`: wording that exists only in this fork, kept out of the locale files so upstream merges stay clean
 - `utils/priceList.ts`: per-size trade and retail list for kitchen companies
