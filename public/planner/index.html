@@ -48,7 +48,7 @@
       <ol class="tips">
         <li><b>Measure the drawer by hand:</b> inside width, depth and height in millimetres. You type these in next.</li>
         <li><b>Spread the contents out</b> a little, so each kind of thing can be seen.</li>
-        <li><b>Stand over the drawer</b> and get all four inside corners in the picture, with the normal 1x lens.</li>
+        <li><b>Stand over the drawer</b> and get all four inside corners in the picture, with the normal 1x lens. You can hold the phone sideways.</li>
       </ol>
       <button id="toSample" class="link" hidden>Go back to the sample drawer</button>
     </div>
@@ -61,12 +61,13 @@
         <label for="inH">Inside height<span class="unit"><input id="inH" type="number" inputmode="decimal" min="20" max="600"> mm</span></label>
       </div>
       <p id="sizeNote" class="note" aria-live="polite"></p>
+      <button id="swap" class="btn small" hidden>Swap width and depth</button>
       <button id="find" class="btn main" hidden>See what is in the drawer</button>
-      <p class="note">The gold frame places the mockup in your photo. Drag its corners onto the drawer's inside corners, with the thick line at the front. It does not change the size.</p>
+      <p class="note">The gold frame places the mockup in your photo. Drag its corners onto the drawer's inside corners. The thick line is the front, where the handle is. If the handle is on another side of the photo, tap <b>front?</b> on that edge and the photo turns.</p>
       <fieldset><legend>Which corners are framed?</legend>
         <div class="seg"><label><input type="radio" name="level" id="lvRim" value="rim"><span>Top edges</span></label><label><input type="radio" name="level" id="lvFloor" value="floor"><span>Drawer floor</span></label></div>
       </fieldset>
-      <div class="row"><button id="turn" class="btn small">Turn the front edge</button></div>
+      
       <button class="btn main wide" data-go="layout">Next: layout</button>
       <details id="tapeBox"><summary>No measurements? Estimate from a tape in the photo</summary>
         <p class="note">Leave width and depth empty. Put the red marks on two numbers of a tape lying level with the framed corners, and type the distance. This is only an estimate.</p>
