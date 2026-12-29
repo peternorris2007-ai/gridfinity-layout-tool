@@ -9,6 +9,7 @@ import { PhotoPlanner, type PlannerHost } from './PhotoPlanner';
 vi.mock('../../jobs/photoPlan', () => ({
   addPlannedDrawer: vi.fn(() => Promise.resolve({ id: 'd-new', name: 'A' })),
   openPlan: vi.fn(() => Promise.resolve(null)),
+  planStart: vi.fn(() => null),
 }));
 
 const hostOf = (): PlannerHost =>

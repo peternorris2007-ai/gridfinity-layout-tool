@@ -73,4 +73,17 @@ describe('JobView', () => {
     expect(onBack).toHaveBeenCalled();
     await vi.waitFor(() => expect(workspace.store.getState().docs).toEqual({}));
   });
+
+  it('adds a second drawer of the same size, to be filled before the quote', async () => {
+    render(<FirstJob />);
+    await userEvent.click(screen.getByRole('button', { name: 'Add "Pantry"' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'One more this size' }));
+    expect(await screen.findByText('Pantry 2')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Take its photo' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Save and print quote' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Same layout as "Pantry"' }));
+    await vi.waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save and print quote' })).toBeEnabled()
+    );
+  });
 });

@@ -4,11 +4,13 @@
  */
 import { generateUUID } from '@/shared/utils/uuid';
 import { clientProjectName } from '../utils/clientContents';
+import { drawerSizeMm } from '../utils/clientScene';
 import { workspace } from '../workspace/workspace';
 import { layoutOf } from './drawerLayout';
-import { newPhotoId, type JobDrawer } from './job';
-import { findJob, putDrawer } from './jobActions';
+import { isToFill, newPhotoId, type JobDrawer } from './job';
+import { findJob, updateJob } from './jobActions';
 import { fingerprint } from './links';
+import { layoutToCopy, sameSizeDrawers } from './sameSize';
 
 /** What the planner hands over. */
 export interface PlannedDrawer {
@@ -17,6 +19,18 @@ export interface PlannedDrawer {
   readonly photo: Blob;
   /** The planner's own state, to go on from later. Opaque here. */
   readonly state: string;
+  /** How many drawers of this size there are. More than one adds the others, still empty. */
+  readonly count?: number;
+}
+
+/** What is known of a drawer before its photo is taken. */
+export interface PlanStart {
+  readonly name: string;
+  readonly width: number;
+  readonly depth: number;
+  readonly height: number;
+  /** A drawer of the same size, to take the bins from. */
+  readonly like: { readonly name: string; readonly state: string } | null;
 }
 
 export interface SavedPlan {
@@ -64,7 +78,11 @@ export async function addPlannedDrawer(
     ...drawer,
     plan: { photoId, state: planned.state, mark: fingerprint(drawer) },
   };
-  await putDrawer(jobId, saved);
+  await updateJob(jobId, ({ drawers }) => {
+    const at = drawers.findIndex((d) => d.id === saved.id);
+    const more = before ? [] : sameSizeDrawers(saved, (planned.count ?? 1) - 1, drawers);
+    return { drawers: at < 0 ? [...drawers, saved, ...more] : drawers.with(at, saved) };
+  });
   if (before?.plan) await workspace.save(before.plan.photoId, null);
   return saved;
 }
@@ -75,6 +93,24 @@ export async function openPlan(jobId: string, drawerId: string): Promise<SavedPl
   const body = plan && (await workspace.read(plan.photoId));
   const jpeg = (body as { jpeg?: unknown } | null | undefined)?.jpeg;
   return plan && typeof jpeg === 'string' ? { photo: fromDataUrl(jpeg), state: plan.state } : null;
+}
+
+/** For a drawer that was only counted so far. */
+export function planStart(jobId: string, drawerId: string): PlanStart | null {
+  const drawers = findJob(jobId)?.drawers ?? [];
+  const drawer = drawers.find((d) => d.id === drawerId);
+  const layout = drawer && isToFill(drawer) ? layoutOf(drawer) : null;
+  if (!drawer || !layout) return null;
+  const like = layoutToCopy(drawer, drawers);
+  const size = drawerSizeMm(layout);
+  return {
+    name: drawer.name,
+    ...size,
+    height: layout.drawer.measuredMm?.height ?? size.height,
+    // After a change in the layout tool the planner's own state is out of date.
+    like:
+      like?.plan && !changedSincePlan(like) ? { name: like.name, state: like.plan.state } : null,
+  };
 }
 
 /** The drawer was edited in the layout tool after it came from the planner. */

@@ -2,8 +2,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { workspace } from '../workspace/workspace';
+import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
+import { DEFAULT_PRICING_RATES } from '../engine/rates';
+import { layoutOf } from './drawerLayout';
+import { buildJobQuote } from './jobQuote';
+import { addSameSize, copyLayout } from './sameSize';
 import { createJob, deleteJob, findJob, putDrawer, removeDrawer } from './jobActions';
-import { addPlannedDrawer, changedSincePlan, openPlan } from './photoPlan';
+import { addPlannedDrawer, changedSincePlan, openPlan, planStart } from './photoPlan';
 
 const planned = (label: string, photo = 'jpeg') => ({
   name: 'Cutlery',
@@ -69,5 +74,41 @@ describe('drawers planned from a photo', () => {
     expect(photos()).toHaveLength(1);
     await deleteJob(jobId);
     expect(photos()).toEqual([]);
+  });
+
+  it('adds the other drawers of that size, each with a photo and contents of its own', async () => {
+    await addPlannedDrawer(jobId, null, { ...planned('Forks'), count: 3 });
+    expect(drawers().map((d) => d.name)).toEqual(['Cutlery', 'Cutlery 2', 'Cutlery 3']);
+    const [first, second] = drawers();
+    const size = first && layoutOf(first)?.drawer;
+    expect(second && layoutOf(second)).toMatchObject({ drawer: size, bins: [] });
+    const start = planStart(jobId, second?.id ?? '');
+    expect(start).toMatchObject({ name: 'Cutlery 2', like: { state: '{"label":"Forks"}' } });
+
+    await addPlannedDrawer(jobId, second?.id ?? '', { ...planned('Knives'), name: 'Baking' });
+    expect(drawers().map((d) => d.name)).toEqual(['Cutlery', 'Baking', 'Cutlery 3']);
+    expect(planStart(jobId, second?.id ?? '')).toBeNull();
+    expect(photos()).toHaveLength(2);
+    expect(JSON.stringify(drawers()[0]?.layout)).toContain('Forks');
+  });
+
+  it('copies the layout of the first drawer, and prices it only then', async () => {
+    const quoted = () => {
+      const job = findJob(jobId);
+      if (!job) throw new Error('no job');
+      return buildJobQuote(job, DEFAULT_PRICING_RATES, DEFAULT_PRINT_SETTINGS);
+    };
+    await addPlannedDrawer(jobId, null, planned('Forks'));
+    const alone = quoted().quote.total;
+    await addSameSize(jobId, drawers()[0]?.id ?? '');
+    expect(quoted()).toMatchObject({ toFill: ['Cutlery 2'], unreadable: [] });
+    expect(quoted().quote.total).toBe(alone);
+    await copyLayout(jobId, drawers()[1]?.id ?? '');
+    expect(quoted().toFill).toEqual([]);
+    expect(quoted().drawers.map((d) => d.total)).toEqual([
+      quoted().drawers[0]?.total,
+      quoted().drawers[0]?.total,
+    ]);
+    expect(quoted().quote.total).toBeGreaterThan(alone);
   });
 });
