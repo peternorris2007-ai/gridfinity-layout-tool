@@ -160,11 +160,37 @@ const Scene3D = (() => {
       c.position.set(0, (len - 14) / 2, 4); t.position.set(0, len - 8, 4); c.castShadow = true;
       const g = new T.Group(); g.add(c, t); return g;
     },
+    scissors(len) {
+      const g = new T.Group(), n = len * 0.42;
+      for (const s of [-1, 1]) {
+        const eye = new T.Mesh(new T.TorusGeometry(len * 0.085, 4.5, 10, 28), DARK); eye.scale.y = 1.5; eye.position.set(s * len * 0.1, len * 0.14, 5); eye.castShadow = true;
+        const arm = slab(rr(11, len * 0.24, 4, -5.5, 0), 2, 6, DARK, 1); arm.position.set(s * len * 0.075, len * 0.24, 2); arm.rotation.z = s * 0.28;
+        g.add(eye, arm, outline([[s * 1.5 - 6, n], [s * 2, len], [s * 1.5 + 6, n]], s > 0 ? 2 : 4.2, 2, STEEL));
+      }
+      return g;
+    },
+    battery(len, _, i) {
+      const g = new T.Group(), c = new T.Mesh(new T.CylinderGeometry(7, 7, len * 0.7, 20), DARK), t = new T.Mesh(new T.CylinderGeometry(7.05, 7.05, len * 0.27, 20), BRASS), p = new T.Mesh(new T.CylinderGeometry(2.6, 2.6, 3, 12), STEEL);
+      c.position.set(0, len * 0.35, 7); t.position.set(0, len * 0.83, 7); p.position.set(0, len * 0.98, 7); c.castShadow = t.castShadow = true; g.add(c, t, p); return g;
+    },
+  };
+  // Things that stand or lie in the middle of a bin of w by d.
+  const LYING = {
+    tape(w, d) { const R = Math.min(48, w / 2 - 4, d / 2 - 4), g = new T.Group(), y = [R + 2, d - R - 2]; for (const at of d >= R * 4 + 6 ? y : [d / 2]) { const m = ring(R * 2, R * 2, R, R * 0.42, 0, 24, at === y[0] ? std(0xd9b98a, 0.45) : std(0x8f9aa0, 0.35, 0.3), 0.8); m.position.x = w / 2 - R; m.position.y = at - R; g.add(m); } return g; },
+    notepad(w, d) { const a = Math.min(105, w - 12), b = Math.min(148, d - 12), g = new T.Group(), c = slab(rr(a, b, 3), 0, 12, std(0xf1ece0, 0.85), 0.5), t = slab(rr(a, 14, 2), 0.2, 12.6, LACQUER, 0.4); c.position.x = t.position.x = (w - a) / 2; c.position.y = (d - b) / 2; t.position.y = (d + b) / 2 - 14; g.add(c, t); return g; },
+    charger(w, d) { const g = new T.Group(), a = Math.min(52, w - 14), b = slab(rr(a, a, 8), 0, 27, std(0xf0efec, 0.4), 2), R = Math.min(42, w / 2 - 10, d / 4), mat = std(0xe6e4df, 0.5); b.position.x = (w - a) / 2; b.position.y = d * 0.12; g.add(b); for (let i = 0; i < 4; i++) { const c = new T.Mesh(new T.TorusGeometry(R - i * 1.5, 2.2, 8, 40), mat); c.position.set(w / 2 + (i % 2) * 3, d * 0.7 + (i % 3) * 2, 3 + i * 3); c.castShadow = true; g.add(c); } return g; },
+    keys(w, d) { const g = new T.Group(), R = Math.min(13, w / 5), hoop = new T.Mesh(new T.TorusGeometry(R, 1.3, 8, 32), STEEL); hoop.position.set(w / 2, d * 0.62, 3); g.add(hoop); [-0.7, 0, 0.6].forEach((a, i) => { const k = new T.Group(), m = i === 1 ? BRASS : STEEL; k.add(ring(20, 20, 10, 6, 0, 2.4, m), slab(rr(6, 30, 1.5, 7, -28), 0, 2.4, m)); k.children[0].position.x = 0; k.position.set(w / 2, d * 0.62 - R, 2 + i * 2.6); k.rotation.z = a; for (const c of k.children) { c.position.x -= 10; c.position.y -= 18; } g.add(k); }); return g; },
   };
   const STEEL2 = STEEL.clone(); STEEL2.side = T.DoubleSide; keep.add(STEEL2);
   function kindOf(label) {
     const l = label.toLowerCase();
     if (/salt|pepper|spice|jar|grinder/.test(l)) return ['jar'];
+    if (/tape/.test(l)) return ['tape'];
+    if (/note|pad\b|paper/.test(l)) return ['notepad'];
+    if (/charg|cable/.test(l)) return ['charger'];
+    if (/\bkeys?\b/.test(l)) return ['keys'];
+    if (/scissor/.test(l)) return ['scissors', 190, 80];
+    if (/batter/.test(l)) return ['battery', 50, 17];
     if (/fork/.test(l)) return ['fork', 200, 25];
     if (/bread|chef|large kni|carving|cook.*kni/.test(l)) return ['knife', 320, 42, 1];
     if (/kni(fe|ves)|paring|peeler|sharpen/.test(l)) return ['knife', 225, 20];
@@ -189,9 +215,10 @@ const Scene3D = (() => {
       }
       return;
     }
+    if (LYING[k[0]]) { if (Math.min(iw, id) < 50) return; const o = LYING[k[0]](iw, id); o.position.set(4, 4, 6.5); return void g.add(o); }
     const turn = iw > id, L = turn ? id : iw, A = turn ? iw : id;
     const len = Math.min(k[1], A - 6);
-    if (len < 70) return;
+    if (len < Math.min(70, k[1])) return;
     const n = Math.max(1, Math.min(6, Math.floor((L + 6) / k[2])));
     for (let i = 0; i < n; i++) {
       const o = PROPS[k[0]](len, k[3], i), across = 4 + L * (i + 0.5) / n, start = 4 + (A - len) * (0.3 + r() * 0.4);
@@ -273,7 +300,8 @@ const Scene3D = (() => {
   const LINERS = { White: 0xe9e7e2, Birch: 0xd3ad7c, Oak: 0xb58d62, Walnut: 0x70492f, Grey: 0x8b8f93 };
   // Timber liners carry real grain; the texture is made once and shared.
   const TIMBER = { Birch: ['#d9b98c', '#8a5a2a'], Oak: ['#bb9468', '#5e3d1c'], Walnut: ['#7a5236', '#2a1509'] }, timber = {};
-  function linerOf(name) {
+  function linerOf(name, wood) {
+    if (wood != null) return std(wood, 0.7);
     const t = TIMBER[name]; if (!t) return std(LINERS[name] || LINERS.White, 0.6);
     if (!timber[name]) { timber[name] = grain(...t, 700, 500); timber[name].repeat.set(1 / 500, 1 / 500); keepTex.add(timber[name]); }
     return std(0xffffff, 0.5, 0, { map: timber[name] });
@@ -281,7 +309,7 @@ const Scene3D = (() => {
   let cur = null;
   function build(s, mode, opts) {
     if (cur) { dispose(cur.scene); cur = null; }
-    const scene = new T.Scene(), liner = linerOf(opts.liner);
+    const scene = new T.Scene(), liner = linerOf(opts.liner, opts.wood);
     lights(scene, s.W, s.D, mode === 'photo' ? Math.min(1.25, Math.max(0.6, opts.light || 1)) : 1);
     const g = furniture(s, opts, mode);
     if (mode === 'photo') {

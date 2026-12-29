@@ -82,6 +82,13 @@ const Core = (() => {
     const x = fl[0] + fr[0] - br[0] - bl[0], y = fl[1] + fr[1] - br[1] - bl[1];
     return Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y < 0 ? 2 : 0;
   }
+  // Corners that were tapped in a mixed-up order, put back in order: front-left first, at the bottom left.
+  function uncross(c) {
+    if (convex(c)) return c;
+    const mx = c.reduce((s, p) => s + p[0], 0) / 4, my = c.reduce((s, p) => s + p[1], 0) / 4, turn = (p) => Math.atan2(p[1] - my, p[0] - mx);
+    const o = [...c].sort((a, b) => turn(b) - turn(a)), low = o.map((p) => p[1] - p[0]);
+    const i = low.indexOf(Math.max(...low)); return [...o.slice(i), ...o.slice(0, i)];
+  }
   const focalPx = (img) => (img.f35 || 26) / 43.27 * Math.hypot(img.w, img.h);
 
   // refs: [{a:[x,y], b:[x,y], mm}] lines of known length on the same level as the corners.
@@ -182,7 +189,7 @@ const Core = (() => {
     Utensils: [['Spatulas', 330, 110], ['Ladles', 330, 110], ['Whisks', 300, 100], ['Tongs', 300, 80], ['Peelers', 190, 75], ['Measuring spoons', 150, 80], ['Clips', 80, 80]],
     Spices: [['Spice jars', 110, 160], ['Spice jars', 110, 160], ['Spice jars', 110, 160], ['Spice jars', 110, 160], ['Grinders', 200, 80], ['Sachets', 110, 120]],
     Knives: [['Bread knife', 380, 75], ['Chef knives', 340, 110], ['Paring knives', 220, 75], ['Scissors', 230, 100], ['Sharpener', 230, 75], ['Peelers', 190, 75]],
-    Junk: [['Batteries', 100, 110], ['Tape', 110, 110], ['Pens', 170, 75], ['Scissors', 220, 90], ['Chargers', 140, 140], ['Keys', 80, 80], ['Notepads', 160, 120], ['Spare', 80, 80]],
+    Mixed: [['Batteries', 100, 110], ['Tape', 110, 110], ['Pens', 170, 75], ['Scissors', 220, 90], ['Chargers', 140, 140], ['Keys', 80, 80], ['Notepads', 160, 120]],
   };
   const presetItems = (name) => PRESETS[name].map(([label, length, width]) => ({ label, length, width }));
 
@@ -436,6 +443,6 @@ const Core = (() => {
     return null;
   }
 
-  return { GRID, HU, PALETTE, colorId, isLight, PRESETS, presetItems, homography, apply, rect, convex, aspect, turnTo, match, likelySide, quarterTurns, measure, pose, fit, arrange, move, arrangeLevels, level, rest, room, settle, seated, over, under, longSides, LEVELS, overlap, inside, free, drawerUnits, maxBinHeight, toLayout, shareHash, exifF35, focalPx };
+  return { GRID, HU, PALETTE, colorId, isLight, PRESETS, presetItems, homography, apply, rect, convex, aspect, turnTo, match, likelySide, quarterTurns, uncross, measure, pose, fit, arrange, move, arrangeLevels, level, rest, room, settle, seated, over, under, longSides, LEVELS, overlap, inside, free, drawerUnits, maxBinHeight, toLayout, shareHash, exifF35, focalPx };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
