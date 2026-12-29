@@ -56,7 +56,7 @@ export function QuotingRoot() {
     <Suspense fallback={null}>
       {jobsOpen && <JobsDialog />}
       {photoAsked && <PhotoReturn />}
-      {planner && <PhotoPlanner target={planner} />}
+      {planner && <PhotoPlanner key={planner.drawerId} target={planner} />}
       {clientModeOpen && <ClientMode />}
     </Suspense>
   );

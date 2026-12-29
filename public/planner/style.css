@@ -74,3 +74,4 @@ body.orbit #frame2{border-radius:0}.tips{color:var(--ink)}.tips li::marker{color
 @media(min-width:860px){#panel{border-left:1px solid var(--line)}}
 #back{margin-left:auto;color:var(--hi)}#toJob,#alone{display:grid;gap:12px}
 @media(max-width:859px){#back{order:1}nav{order:2;flex-basis:100%}}
+#pickDrawer:not([hidden]),#clientDrawer:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;padding-bottom:0}#pickDrawer .btn{flex:1 1 110px}#pickDrawer .btn[aria-pressed=true],#clientDrawer .btn[aria-pressed=true]{background:var(--foil);color:var(--on);border-color:transparent;box-shadow:none}

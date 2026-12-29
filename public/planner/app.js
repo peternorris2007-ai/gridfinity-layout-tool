@@ -86,10 +86,11 @@
     document.body.dataset.step = step;
     document.body.classList.toggle('unplaced', !placed());
     document.body.classList.toggle('orbit', mocked() && view === 'orbit');
+    drawPicker();
     const [w, h] = place();
     document.querySelectorAll('[data-panel]').forEach((p) => p.hidden = p.dataset.panel !== step);
     document.querySelectorAll('nav button').forEach((b) => b.dataset.go === step ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-    $('tag').textContent = step === 'photo' && S.sample ? 'Sample drawer. Drag to compare.' : step === 'photo' && !placed() ? 'Next: Size, and tap the drawer\'s corners' : mocked() && view === 'orbit' ? 'Drag to turn, pinch or scroll to zoom' : '';
+    $('tag').textContent = step === 'photo' && S.sample ? 'Sample drawer. Drag to compare.' : step === 'photo' && S.borrowed ? `This is still the photo of drawer 1` : step === 'photo' && !placed() ? 'Next: Size, and tap the drawer\'s corners' : mocked() && view === 'orbit' ? 'Drag to turn, pinch or scroll to zoom' : '';
     $('toSample').hidden = S.sample;
     if (step === 'measure') { drawMarks(w); drawMeasure(); }
     if (step === 'layout' || step === 'client') drawPlan();
@@ -249,8 +250,8 @@
       const sm = document.createElement('small'); sm.textContent = `width ±${Math.max(1, Math.ceil(M.ew))}, depth ±${Math.max(1, Math.ceil(M.ed))}`; z.append(sm);
       n.textContent = `Estimated from the photo as ${mm(M.W)} × ${mm(M.D)} mm. Type the measured width and depth before you print.`;
     }
-    const many = host?.asksCount && S.count || 1; $('count').value = many; $('countNote').hidden = many < 2;
-    $('countNote').textContent = `Saving this one also adds ${many === 2 ? 'the second drawer' : `the other ${many - 1} drawers`} to the job with these sizes. Each gets its own photo and contents there.`;
+    $('count').value = host?.asksCount && S.count || 1; $('countNote').hidden = !many();
+    $('countNote').textContent = 'Switch between them above. Each has its own photo, bins and mockup, and they are saved to the job together.';
     $('lvRim').checked = S.level === 'rim'; $('lvFloor').checked = S.level === 'floor';
     for (const [id, v] of [['inH', S.H], ['inW', S.typed.w], ['inD', S.typed.d]]) if (document.activeElement !== $(id)) $(id).value = v || '';
     $('addRef').hidden = S.refs.length > 1 || !S.refs.length;
@@ -347,13 +348,16 @@
       document.querySelectorAll('[data-opt]').forEach((e) => { e.checked = !!o[e.dataset.opt] && !(e.dataset.opt === 'lid' && covered); });
       const lid = document.querySelector('[data-opt=lid]'), noLid = !o.lid && Core.room(s, S.bins, topOf()) < 3; lid.disabled = covered || noLid;
       $('lidNote').textContent = covered ? 'A bin with another on top cannot have a lid.' : noLid ? 'There is no height left for a lid.' : '';
-      if (o.hex || o.lid) $('binMore').open = true;
+      if (o.hex) $('binMore').open = true;
       $('bColors').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.c === s.color));
     }
   }
   function drawLevels() {
     const n = most(); document.querySelectorAll('[name=levels]').forEach((r) => { r.checked = +r.value === S.levels; r.disabled = +r.value > n && +r.value > S.levels; });
     document.querySelectorAll('[data-all]').forEach((e) => { e.checked = !!S.opts[e.dataset.all]; });
+    const can = S.bins.filter(lidFits), noStack = S.bins.filter((b) => Core.over(b, S.bins).length).length, low = S.bins.length - can.length - noStack;
+    $('allLids').disabled = !can.length; $('allLids').checked = can.length > 0 && can.every((b) => b.o?.lid);
+    $('allLidsNote').textContent = [noStack ? `${noStack} with a bin on top cannot have a lid.` : '', low ? `${low} ${low === 1 ? 'has' : 'have'} no height left for one.` : ''].join(' ').trim();
     $('levelBox').hidden = S.levels < 2; if (S.levels < 2) return;
     $('levelPick').replaceChildren(...Array.from({ length: S.levels }, (_, i) => { const l = document.createElement('label'), r = Object.assign(document.createElement('input'), { type: 'radio', name: 'lv', id: 'lv' + i, checked: i === lv }), t = document.createElement('span'); t.textContent = Core.LEVELS[i].replace(' level', ''); r.onchange = () => { lv = i; sel = null; drawPlan(); $('lv' + i).focus(); }; l.append(r, t); return l; }));
     const here = S.bins.filter((b) => Core.level(b) === lv).length;
@@ -450,6 +454,8 @@
   $('bC').onchange = () => setOpt('c', +$('bC').value); $('bR').onchange = () => setOpt('r', +$('bR').value);
   // Compartments depend on a bin's size, so only the other features are shared out.
   $('bAll').onclick = () => { const { scoop, tab, dip, hex, lid } = cur().o || {}; edit(() => { S.touched = true; S.bins = S.bins.map((b) => ({ ...b, o: { ...b.o, scoop, tab, dip, hex, lid } })); }); toast('Every bin now has the same features. Compartments stay as they were.'); };
+  const lidFits = (b) => !Core.over(b, S.bins).length && (b.o?.lid || Core.room(b, S.bins, topOf()) >= 3);
+  $('allLids').onchange = () => { const lid = $('allLids').checked, fit = new Set(S.bins.filter(lidFits).map((b) => b.id)); edit(() => { S.touched = true; S.bins = S.bins.map((b) => fit.has(b.id) ? { ...b, o: { ...b.o, lid } } : b); }); };
   document.querySelectorAll('[data-all]').forEach((e) => e.onchange = () => { if (M) edit(() => { S.opts = { ...S.opts, [e.dataset.all]: e.checked }; if (!S.touched) refit(); }); });
   $('bH').onchange = () => edit(() => { cur().h = +$('bH').value; S.touched = true; });
   $('bDel').onclick = () => { if (cur()) edit(() => { S.bins = S.bins.filter((b) => b.id !== sel); sel = null; S.touched = true; }); };
@@ -503,7 +509,7 @@
     for (const id of ['savePic', 'saveBoth', 'saveFile']) $(id).disabled = !M;
     if (M && !host) $('openTool').href = '/' + Core.shareHash(Core.toLayout(model()));
   }
-  $('name').oninput = () => { S.name = $('name').value; drawMockup(); keepDraft(); };
+  $('name').oninput = () => { S.name = $('name').value; S.autoName = false; drawMockup(); keepDraft(); };
   $('contents').onchange = () => { S.contents = $('contents').checked; changed(); };
   $('lift').onchange = () => { S.lift = $('lift').checked; changed(); };
   $('liner').append(new Option(PHOTO));
@@ -584,10 +590,13 @@
     show(i, i.naturalWidth, i.naturalHeight);
     const w = photo.width, h = photo.height, n = fresh(), prev = S;
     Object.assign(n, { img: { w, h, f35 }, light: brightness(), items: prev.items, preset: prev.sample ? 'Junk drawer' : prev.preset, half: prev.half, liner: PHOTO });
-    const st = host?.start; if (st) Object.assign(n, { name: st.name, typed: { w: st.width, d: st.depth }, H: st.height });
+    if (host?.asksCount && !many()) for (let i = 1; i < 12; i++) for (const k of ['', 'photo']) kv('readwrite', (o) => o.delete(slot(i) + k));
+    // Another photo of a known drawer, or of one from a set, keeps its sizes and bins.
+    if (!prev.sample && (many() || host?.asksCount === false)) for (const k of ['name', 'autoName', 'typed', 'H', 'level', 'count', 'touched', 'bins', 'levels', 'opts', 'liner', 'contents']) n[k] = prev[k];
+    const st = prev.sample && host?.start; if (st) Object.assign(n, { name: st.name, typed: { w: st.width, d: st.depth }, H: st.height });
     n.corners = startCorners(w, h);
     $('tapeBox').open = false;
-    begin(n); go('measure'); keepDraft(); if (!st) $('inW').focus({ preventScroll: true });
+    begin(n); go('measure'); keepDraft(); if (!typedBoth()) $('inW').focus({ preventScroll: true });
   }
   for (const id of ['camera', 'pick']) $(id).onchange = () => { const f = $(id).files[0]; $(id).value = ''; newPhoto(f); };
   $('stage').addEventListener('dragover', (e) => e.preventDefault());
@@ -637,9 +646,18 @@
   const idb = new Promise((res) => { try { const r = indexedDB.open('drawer-mockup', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch { res(null); } });
   const kv = async (mode, fn) => { const d = await idb; if (!d) return null; return new Promise((res) => { try { const q = fn(d.transaction('kv', mode).objectStore('kv')); q.onsuccess = () => res(q.result); q.onerror = () => res(null); } catch { res(null); } }); };
   const DRAFT = `state:${host?.key ?? ''}`;
-  let draftT, draftPhoto = null;
+  let draftT, draftPhoto = null, dirty = false;
+  // Drawers of one size are planned together: each has its own photo and bins, and all share the sizes.
+  let nth = 0;
+  const many = () => !!host?.asksCount && !S.sample && S.count > 1, slot = (i = nth) => DRAFT + (i ? '#' + (i + 1) : '');
+  const shared = () => ({ typed: { ...S.typed }, H: S.H, count: S.count });
+  async function writeDraft() {
+    clearTimeout(draftT); const s = S, key = slot(); if (s.sample) return;
+    if (draftPhoto !== s.stamp) { const b = await jpeg(); if (S !== s) return; await kv('readwrite', (o) => o.put(b, key + 'photo')); draftPhoto = s.stamp; }
+    await kv('readwrite', (o) => o.put(JSON.stringify(s), key)); await kv('readwrite', (o) => o.put(JSON.stringify(shared()), DRAFT + 'shared'));
+  }
   const jpeg = () => new Promise((r) => photo.toBlob(r, 'image/jpeg', 0.9));
-  function keepDraft() { if (S.sample) return; clearTimeout(draftT); draftT = setTimeout(async () => { const s = S; if (draftPhoto !== s.stamp) { const b = await jpeg(); if (S !== s) return; await kv('readwrite', (o) => o.put(b, DRAFT + 'photo')); draftPhoto = s.stamp; } kv('readwrite', (o) => o.put(JSON.stringify(s), DRAFT)); }, 500); }
+  function keepDraft() { if (S.sample) return; dirty = true; clearTimeout(draftT); draftT = setTimeout(writeDraft, 500); }
   async function restore(json, blob) {
     const i = await decode(blob), saved = typeof json === 'string' ? JSON.parse(json) : json, n = { ...fresh(), front: true, ...saved };
     // A frame that is still where it started was never placed, whichever edge the old page made the front.
@@ -654,6 +672,26 @@
     // The front is always at the bottom, also for a drawer from before the photo could turn.
     turnPhoto(Core.quarterTurns(S.corners)); recompute();
   }
+  // Shows one drawer of the set. A new one borrows the photo and frame of the first until it has its own.
+  async function load(i) {
+    const same = shared(), get = (k) => kv('readonly', (o) => o.get(k)), [st, ph] = [await get(slot(i)), await get(slot(i) + 'photo')];
+    if (st && ph) { nth = i; await restore(st, ph); Object.assign(S, same); recompute(); draftPhoto = S.stamp; return; }
+    const first = JSON.parse(await get(slot(0))), photo1 = await get(slot(0) + 'photo');
+    nth = i; await second(first, photo1, `${first.name} ${i + 1}`); Object.assign(S, same, { autoName: true }); recompute(); draftPhoto = null; await writeDraft();
+  }
+  async function second(first, blob, name) {
+    const preset = first.preset === 'Junk drawer' ? 'Bedside drawer' : 'Junk drawer';
+    await restore({ ...first, name, preset, items: Core.presetItems(preset), touched: false, bins: [], levels: 1, borrowed: true }, blob);
+  }
+  let pickDrawer = () => {};
+  function drawPicker() {
+    const sib = host?.siblings || [], names = sib.length > 1 ? sib.map((d) => d.name) : many() ? Array.from({ length: S.count }, (_, i) => `Drawer ${i + 1}`) : [], on = sib.length > 1 ? sib.findIndex((d) => d.here) : nth;
+    for (const id of ['pickDrawer', 'clientDrawer']) {
+      $(id).hidden = !names.length;
+      $(id).replaceChildren(...names.map((n, i) => { const b = document.createElement('button'); b.className = 'btn small'; b.textContent = n; b.setAttribute('aria-pressed', i === on); b.onclick = () => { if (i !== on) pickDrawer(i); }; return b; }));
+    }
+    const from = host?.start?.like?.name || (many() && nth ? 'drawer 1' : ''); $('likeOther').hidden = !from; $('likeOther').textContent = `Same layout as ${from}`;
+  }
   // ---- into the job
   async function photoForJob() { let b; for (const q of [0.85, 0.7, 0.5]) { b = await new Promise((r) => photo.toBlob(r, 'image/jpeg', q)); if (b.size < 1e6) break; } return b; }
   if (host) {
@@ -663,23 +701,42 @@
     const count = $('count');
     if (host.asksCount) {
       $('countBox').hidden = false; count.append(...Array.from({ length: 12 }, (_, i) => new Option(i + 1)));
-      count.onchange = () => { S.count = +count.value; changed(); };
+      count.onchange = async () => { const n = +count.value; S.count = n; if (nth >= n) { await writeDraft(); await load(0); S.count = n; } changed(); };
     }
-    const like = host.start?.like;
-    if (like) {
-      $('likeOther').hidden = false; $('likeOther').textContent = `Same layout as ${like.name}`;
-      $('likeOther').onclick = () => { const o = JSON.parse(like.state); if (!M) return; edit(() => { S.half = o.half; S.items = o.items; S.preset = null; S.levels = o.levels; S.opts = { ...o.opts }; S.bins = o.bins; S.left = []; S.touched = true; sel = null; nextId = Math.max(0, ...S.bins.map((b) => b.id)) + 1; recompute(); }); };
-    }
+    pickDrawer = async (i) => {
+      const sib = host.siblings;
+      if (sib.length > 1) { if (dirty && !S.sample) return save(() => host.openSibling(sib[i].id, step)); return host.openSibling(sib[i].id, step); }
+      if (i === nth) return;
+      await writeDraft(); await load(i); go(step, true);
+      if (S.borrowed && step !== 'client') toast(`Drawer ${i + 1} starts with the photo of drawer 1. Give it its own on the Photo step.`);
+    };
+    $('likeOther').onclick = async () => {
+      const like = host.start?.like, json = like ? like.state : await kv('readonly', (o) => o.get(slot(0))); if (!json || !M) return;
+      const o = JSON.parse(json); edit(() => { for (const k of ['half', 'items', 'levels', 'bins']) S[k] = o[k]; S.preset = null; S.opts = { ...o.opts }; S.left = []; S.touched = true; sel = null; nextId = Math.max(0, ...S.bins.map((b) => b.id)) + 1; recompute(); });
+    };
+    const planned = async () => ({ name: S.autoName && nth ? `${firstName} ${nth + 1}` : S.name, layout: Core.toLayout(model()), photo: await photoForJob(), state: JSON.stringify(S) });
+    let firstName = '';
     const save = async (then) => {
       if (S.sample) { go('photo'); return toast('This is the sample drawer. Take a photo of the real one first.'); }
       const client = $('client').value.trim();
       if (host.clients && !client) { $('client').focus(); return toast('Type the name of the client first.'); }
-      const s = S, busy = (on) => { $('addJob').disabled = $('addOpen').disabled = on; }; busy(true);
+      const busy = (on) => { $('addJob').disabled = $('addOpen').disabled = on; }, count = many() ? S.count : 1, here = nth; busy(true);
+      const drawers = []; let shown = 0;
       try {
-        const ok = await host.add({ client, name: s.name, layout: Core.toLayout(model()), photo: await photoForJob(), state: JSON.stringify(s), count: host.asksCount ? s.count || 1 : 1 });
-        if (!ok) return toast('The drawer could not be added. Try again.');
-        clearTimeout(draftT); await kv('readwrite', (o) => o.delete(DRAFT)); await kv('readwrite', (o) => o.delete(DRAFT + 'photo')); await then();
-      } catch { toast('The drawer could not be added. Try again.'); } finally { busy(false); }
+        if (count > 1) {
+          $('busyText').textContent = 'Saving the drawers…'; $('busyStop').hidden = true; $('busy').hidden = false;
+          await writeDraft();
+          for (let i = 0; i < count; i++) {
+            // One that was never opened goes to the job as an empty drawer of this size.
+            if (i && !await kv('readonly', (o) => o.get(slot(i)))) continue;
+            await load(i); if (!i) firstName = S.name; if (i === here) shown = drawers.length;
+            drawers.push(await planned());
+          }
+        } else drawers.push(await planned());
+        if (!await host.add({ client, drawers, shown, count })) { if (count > 1) { await load(here); go(step, true); } return toast('The drawer could not be added. Try again.'); }
+        clearTimeout(draftT); for (let i = 0; i < 12; i++) for (const k of ['', 'photo']) await kv('readwrite', (o) => o.delete(slot(i) + k));
+        await kv('readwrite', (o) => o.delete(DRAFT + 'shared')); dirty = false; await then();
+      } catch { toast('The drawer could not be added. Try again.'); } finally { busy(false); $('busy').hidden = true; $('busyStop').hidden = false; }
     };
     $('addJob').onclick = () => save(() => host.close()); $('addOpen').onclick = () => save(() => host.openInTool());
   }
@@ -707,9 +764,14 @@
   (async () => {
     loadSample(); draw();
     const [st, ph] = [await kv('readonly', (o) => o.get(DRAFT)), await kv('readonly', (o) => o.get(DRAFT + 'photo'))];
-    if (st && ph && S.sample) try { await restore(st, ph); draftPhoto = S.stamp; } catch { loadSample(); }
+    if (st && ph && S.sample) try {
+      await restore(st, ph); draftPhoto = S.stamp; dirty = true;
+      const same = await kv('readonly', (o) => o.get(DRAFT + 'shared')); if (same) { Object.assign(S, JSON.parse(same)); recompute(); }
+    } catch { loadSample(); }
     const kept = S.sample && await host?.open();
     if (kept) try { await restore(kept.state, kept.photo); } catch { loadSample(); toast('The photo of this drawer could not be opened.'); }
+    const like = S.sample && await host?.openLike();
+    if (like) try { await second(JSON.parse(like.state), like.photo, host.start.name); Object.assign(S, { count: 1, typed: { w: host.start.width, d: host.start.depth }, H: host.start.height }); recompute(); } catch { loadSample(); }
     const h = location.hash.slice(1); go(STEPS.includes(h) ? h : kept ? 'mockup' : 'photo', true);
     document.fonts?.ready.then(soon);
   })();

@@ -5,9 +5,10 @@ import { useOpenDrawer } from '../../hooks/useOpenDrawer';
 import { jobsFrom, type JobDrawer } from '../../jobs/job';
 import { findJob, jobForClient } from '../../jobs/jobActions';
 import {
-  addPlannedDrawer,
+  addPlannedDrawers,
   openPlan,
   planStart,
+  siblingsOf,
   type PlanStart,
   type PlannedDrawer,
   type SavedPlan,
@@ -31,7 +32,22 @@ export interface PlannerHost {
   readonly asksCount: boolean;
   /** To pick the client from. Null when the job is known. */
   readonly clients: readonly string[] | null;
-  add(planned: PlannedDrawer & { readonly client: string }): Promise<boolean>;
+  add(planned: {
+    readonly client: string;
+    readonly drawers: readonly PlannedDrawer[];
+    /** Which of them was on the screen. */
+    readonly shown: number;
+    readonly count: number;
+  }): Promise<boolean>;
+  /** The plan of the drawer that a counted one has the size of. */
+  openLike(): Promise<SavedPlan | null>;
+  /** Drawers of the same size in the job, this one included. */
+  readonly siblings: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly here: boolean;
+  }[];
+  openSibling(drawerId: string, step: string): void;
   /** Leaves for the layout tool with the drawer that was just added. */
   openInTool(): Promise<void>;
   close(): void;
@@ -63,18 +79,24 @@ export function PhotoPlanner({ target }: { readonly target: PlannerTarget }) {
   const connect = useCallback(
     (frame: HTMLIFrameElement | null) => {
       if (!frame) return;
+      const start = jobId && drawerId ? planStart(jobId, drawerId) : null;
       const host: PlannerHost = {
         key: drawerId ?? jobId ?? 'new',
         addLabel: labelFor(target),
         open: async () => (jobId && drawerId ? openPlan(jobId, drawerId) : null),
-        start: jobId && drawerId ? planStart(jobId, drawerId) : null,
+        start,
+        openLike: async () => (jobId && start?.like ? openPlan(jobId, start.like.id) : null),
+        siblings: jobId && drawerId ? siblingsOf(jobId, drawerId) : [],
+        openSibling: (id, step) =>
+          useJobsStore.getState().openPlanner({ jobId, drawerId: id, step }),
         asksCount: drawerId === null,
         clients: jobId ? null : knownClients(),
-        add: async ({ client, ...planned }) => {
+        add: async ({ client, drawers, shown, count }) => {
           // A second try after a failure goes to the same job.
           shownJob.current ??= (await jobForClient(client)).id;
-          added.current = await addPlannedDrawer(shownJob.current, drawerId, planned);
-          return added.current !== null;
+          const saved = await addPlannedDrawers(shownJob.current, drawerId, drawers, count);
+          added.current = saved?.[shown] ?? null;
+          return saved !== null;
         },
         openInTool: async () => {
           const ok =
@@ -103,7 +125,7 @@ export function PhotoPlanner({ target }: { readonly target: PlannerTarget }) {
     >
       <iframe
         ref={connect}
-        src="/planner/index.html"
+        src={`/planner/index.html${target.step ? `#${target.step}` : ''}`}
         title={text.planner}
         className="photo-planner"
       />
