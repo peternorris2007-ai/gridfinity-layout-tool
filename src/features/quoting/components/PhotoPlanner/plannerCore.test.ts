@@ -9,6 +9,15 @@ interface PlannerCore {
   likelySide(corners: Point[]): number;
   quarterTurns(corners: Point[]): number;
   uncross(corners: Point[]): Point[];
+  PRESETS: Record<string, unknown>;
+  presetFor(name: string, nx: number, ny: number, top: number, levels: number): unknown[];
+  arrangeLevels(
+    items: unknown[],
+    nx: number,
+    ny: number,
+    top: number,
+    levels: number
+  ): { left: string[] };
 }
 
 // The planner is served as it is, so it is read here the way the page reads it.
@@ -57,5 +66,13 @@ describe('the front edge in a photo taken from the side', () => {
     if (!frontLeft || !frontRight || !backRight || !backLeft) throw new Error('no corners');
     expect(Core.uncross([backRight, frontLeft, frontRight, backLeft])).toEqual(upright);
     expect(Core.uncross(upright)).toBe(upright);
+  });
+
+  it('leaves out of a ready-made drawer what does not fit', () => {
+    for (const name of Object.keys(Core.PRESETS)) {
+      const small = Core.presetFor(name, 9, 9, 10, 1);
+      expect(Core.arrangeLevels(small, 9, 9, 10, 1).left).toEqual([]);
+      expect(Core.presetFor(name, 19, 12, 10, 1).length).toBeGreaterThanOrEqual(small.length);
+    }
   });
 });
