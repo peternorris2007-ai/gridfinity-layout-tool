@@ -63,6 +63,25 @@ const Core = (() => {
     const a = Math.hypot(h[0] / f, h[3] / f, h[6]), b = Math.hypot(h[1] / f, h[4] / f, h[7]);
     return a / b;
   }
+  // Lists the corners, or anything kept in their order, from another front edge. 1 is the right-hand edge, 2 the back, 3 the left.
+  const turnTo = (list, edge) => [...list.slice(edge), ...list.slice(0, edge)];
+  // How far the photo's proportions are from W x D, as a factor from 1 up, and what they would be with the front on a side.
+  function match(corners, W, D, img) {
+    const r = aspect(corners, focalPx(img), img), from = (a) => Math.max(a, 1 / a);
+    if (!r) return { off: 1, turned: false };
+    const off = from(r * D / W), side = from(r * W / D);
+    return { off, turned: off > (img.f35 ? 1.2 : 1.45) && side < off * 0.8 };
+  }
+  // Of the two sides, the one nearer to the camera: people mostly stand at the front.
+  function likelySide([fl, fr, br, bl]) {
+    const d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    return d(fr, br) > d(fl, bl) ? 1 : 3;
+  }
+  // Clockwise quarter turns of the photo that bring the front to the bottom.
+  function quarterTurns([fl, fr, br, bl]) {
+    const x = fl[0] + fr[0] - br[0] - bl[0], y = fl[1] + fr[1] - br[1] - bl[1];
+    return Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y < 0 ? 2 : 0;
+  }
   const focalPx = (img) => (img.f35 || 26) / 43.27 * Math.hypot(img.w, img.h);
 
   // refs: [{a:[x,y], b:[x,y], mm}] lines of known length on the same level as the corners.
@@ -417,6 +436,6 @@ const Core = (() => {
     return null;
   }
 
-  return { GRID, HU, PALETTE, colorId, isLight, PRESETS, presetItems, homography, apply, rect, convex, aspect, measure, pose, fit, arrange, move, arrangeLevels, level, rest, room, settle, seated, over, under, longSides, LEVELS, overlap, inside, free, drawerUnits, maxBinHeight, toLayout, shareHash, exifF35, focalPx };
+  return { GRID, HU, PALETTE, colorId, isLight, PRESETS, presetItems, homography, apply, rect, convex, aspect, turnTo, match, likelySide, quarterTurns, measure, pose, fit, arrange, move, arrangeLevels, level, rest, room, settle, seated, over, under, longSides, LEVELS, overlap, inside, free, drawerUnits, maxBinHeight, toLayout, shareHash, exifF35, focalPx };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
