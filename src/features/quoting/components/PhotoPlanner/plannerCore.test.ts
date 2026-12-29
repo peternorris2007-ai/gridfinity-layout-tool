@@ -8,6 +8,7 @@ interface PlannerCore {
   match(corners: Point[], w: number, d: number, img: object): { off: number; turned: boolean };
   likelySide(corners: Point[]): number;
   quarterTurns(corners: Point[]): number;
+  uncross(corners: Point[]): Point[];
 }
 
 // The planner is served as it is, so it is read here the way the page reads it.
@@ -49,5 +50,12 @@ describe('the front edge in a photo taken from the side', () => {
     // Front at the bottom, right, top and left.
     const turns = [0, 1, 2, 3].map((edge) => Core.quarterTurns(Core.turnTo(upright, edge)));
     expect(turns).toEqual([0, 1, 2, 3]);
+  });
+
+  it('puts corners that were tapped in a mixed-up order back in order', () => {
+    const [frontLeft, frontRight, backRight, backLeft] = upright;
+    if (!frontLeft || !frontRight || !backRight || !backLeft) throw new Error('no corners');
+    expect(Core.uncross([backRight, frontLeft, frontRight, backLeft])).toEqual(upright);
+    expect(Core.uncross(upright)).toBe(upright);
   });
 });

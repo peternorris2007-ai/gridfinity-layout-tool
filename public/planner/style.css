@@ -50,7 +50,7 @@ summary{min-height:44px;display:list-item;padding-top:10px;cursor:pointer}detail
 #busy{position:fixed;inset:0;background:#0009;display:grid;place-content:center;justify-items:center;gap:16px;z-index:8;color:#fff;font-size:21px;text-align:center;padding:24px}
 body:not([data-step=client]) #frame2,body[data-step=client] :is(header,#panel,#marks,#loupe){display:none!important}
 body[data-step=photo] :is(#flat,#marks,#plan),body[data-step=measure] :is(#flat,#plan,#cut,#gl),body[data-step=layout] :is(#photo,#marks,#cut,#gl),body[data-step=mockup] :is(#flat,#marks,#plan){display:none!important}
-body.orbit #photo,body.orbit #cut{display:none!important}body.orbit #gl{clip-path:none;cursor:grab;touch-action:none}
+body.unplaced[data-step=photo] :is(#cut,#gl),body.unplaced #flat{display:none!important}body.orbit #photo,body.orbit #cut{display:none!important}body.orbit #gl{clip-path:none;cursor:grab;touch-action:none}
 svg text{font-family:Manrope,sans-serif;font-weight:500}
 @media(min-width:860px){main{grid-template-rows:none;grid-template-columns:minmax(0,1fr) 420px}#stage{order:0}header{padding-inline:22px}}
 @media(max-height:620px) and (min-width:560px) and (max-width:859px){main{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}

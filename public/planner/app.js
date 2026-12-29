@@ -9,6 +9,8 @@
 
   // ---- state. Everything in S is plain JSON; the picture itself lives in `photo`.
   const fresh = () => ({ name: 'My drawer', sample: false, img: { w: 0, h: 0 }, corners: [], moved: [], front: false, refs: [], level: 'rim', H: 90, typed: {}, half: true, items: Core.presetItems('Cutlery'), touched: false, bins: [], levels: 1, opts: {}, lift: false, contents: true, liner: 'White', light: 1 });
+  const PHOTO = 'As in the photo';
+  let autoView = false; // 3D is shown only because the frame is not placed yet
   let S = fresh(), M = null, step = 'photo', view = 'photo', sel = null, lv = 0, nextId = 1, dirty3d = true, undo = [], redo = [];
   const orbit = { yaw: -0.55, pitch: 0.85, zoom: 1 };
 
@@ -81,17 +83,18 @@
   }
   function draw() {
     document.body.dataset.step = step;
+    document.body.classList.toggle('unplaced', !placed());
     document.body.classList.toggle('orbit', mocked() && view === 'orbit');
     const [w, h] = place();
     document.querySelectorAll('[data-panel]').forEach((p) => p.hidden = p.dataset.panel !== step);
     document.querySelectorAll('nav button').forEach((b) => b.dataset.go === step ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-    $('tag').textContent = step === 'photo' && S.sample ? 'Sample drawer. Drag to compare.' : mocked() && view === 'orbit' ? 'Drag to turn, pinch or scroll to zoom' : '';
+    $('tag').textContent = step === 'photo' && S.sample ? 'Sample drawer. Drag to compare.' : step === 'photo' && !placed() ? 'Next: Size, and tap the drawer\'s corners' : mocked() && view === 'orbit' ? 'Drag to turn, pinch or scroll to zoom' : '';
     $('toSample').hidden = S.sample;
     if (step === 'measure') { drawMarks(w); drawMeasure(); }
     if (step === 'layout' || step === 'client') drawPlan();
     if (step === 'client') drawClient();
     if (step === 'mockup') drawMockup();
-    if (step === 'photo' || mocked()) draw3d(w, h);
+    if (step === 'photo' ? placed() : mocked()) draw3d(w, h);
   }
 
   let built = '';
@@ -100,7 +103,7 @@
     if (!M) { gl.style.visibility = 'hidden'; $('tag').textContent = S.error || ''; return false; }
     const free = mocked() && view === 'orbit', mode = free ? 'orbit' : 'photo', s = model();
     const p = !free && Core.pose(S.corners, M.W, M.D, S.img);
-    if (dirty3d || built !== mode) { Scene3D.build(s, mode, S); dirty3d = false; built = mode; }
+    if (dirty3d || built !== mode) { Scene3D.build(s, mode, { ...S, wood: S.liner === PHOTO ? woodInPhoto() : null }); dirty3d = false; built = mode; }
     gl.style.visibility = '';
     Scene3D.render(free ? Scene3D.orbitCamera(orbit, s, w, h) : Scene3D.photoCamera(p, S.img), w, h, ratio);
     return true;
@@ -140,12 +143,12 @@
       if (r.mm > 0) el(marks, 'text', { x: (r.a[0] + r.b[0]) / 2, y: (r.a[1] + r.b[1]) / 2 - 12 * k, 'text-anchor': 'middle', 'font-size': 17 * k, fill: '#fff', stroke: '#a81f0f', 'stroke-width': 4 * k, 'paint-order': 'stroke' }, `${r.mm} mm`);
       ['a', 'b'].forEach((e) => grip(r[e], `r${i}${e}`, '#d92f1c', `Tape mark ${i * 2 + (e === 'a' ? 1 : 2)}`));
     });
-    ['Front left', 'Front right', 'Back right', 'Back left'].forEach((n, i) => grip(c[i], 'c' + i, '#ecd49a', n + ' corner'));
-    function grip([x, y], id, color, label) {
+    ['Front left', 'Front right', 'Back right', 'Back left'].forEach((n, i) => grip(c[i], 'c' + i, '#ecd49a', n + ' corner', !S.moved[i]));
+    function grip([x, y], id, color, label, loose) {
       const g = el(marks, 'g', { tabindex: 0, role: 'button', 'aria-label': `${label}, use arrow keys to nudge`, 'data-pt': id, style: 'cursor:grab' });
       el(g, 'circle', { cx: x, cy: y, r: 23 * k, fill: '#0000' });
       el(g, 'circle', { cx: x, cy: y, r: 10 * k, fill: color, 'fill-opacity': 0.25, stroke: '#000', 'stroke-opacity': 0.5, 'stroke-width': 5 * k });
-      el(g, 'circle', { cx: x, cy: y, r: 10 * k, fill: 'none', stroke: color, 'stroke-width': 3 * k });
+      el(g, 'circle', { cx: x, cy: y, r: 10 * k, fill: 'none', stroke: color, 'stroke-width': 3 * k, ...(loose && { 'stroke-dasharray': `${5 * k} ${4 * k}` }) });
       el(g, 'circle', { cx: x, cy: y, r: 1.6 * k, fill: color });
       if (id === focus) g.focus();
     }
@@ -182,8 +185,15 @@
   }
   let drag = null;
   marks.addEventListener('pointerdown', (e) => {
-    const id = e.target.closest('[data-pt]')?.dataset.pt;
-    if (!id || drag) return;
+    let id = e.target.closest('[data-pt]')?.dataset.pt;
+    if (drag) return;
+    // Until the frame is placed, a tap anywhere brings the nearest loose corner there.
+    if (!id && !e.target.closest('[data-edge]') && !placed()) {
+      const r = marks.getBoundingClientRect(), k = S.img.w / r.width, x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+      const far = (i) => Math.hypot(S.corners[i][0] - x, S.corners[i][1] - y), i = [0, 1, 2, 3].filter((n) => !S.moved[n]).sort((a, b) => far(a) - far(b))[0];
+      id = 'c' + i; nudge(id, x - S.corners[i][0], y - S.corners[i][1]); drawMarks(frame.clientWidth); drawMeasure();
+    }
+    if (!id) return;
     marks.setPointerCapture(e.pointerId); drag = { id, pid: e.pointerId, x: e.clientX, y: e.clientY }; loupe(id);
   });
   marks.addEventListener('click', (e) => { const g = e.target.closest('[data-edge]'); if (g) pickFront(+g.dataset.edge); });
@@ -195,7 +205,14 @@
     drag.x = e.clientX; drag.y = e.clientY;
     nudge(drag.id, dx * k * g, dy * k * g); drawMarks(frame.clientWidth); drawMeasure(); loupe(drag.id);
   });
-  const drop = (e) => { if (drag?.pid === e.pointerId) { drag = null; $('loupe').hidden = true; guessFront(); changed(); } };
+  const drop = (e) => {
+    if (drag?.pid !== e.pointerId) return;
+    // A corner that already sat right only needs a tap.
+    if (e.type === 'pointerup' && drag.id[0] === 'c') S.moved[+drag.id[1]] = true;
+    drag = null; $('loupe').hidden = true;
+    if (placed()) { S.corners = Core.uncross(S.corners); recompute(); }
+    guessFront(); changed();
+  };
   marks.addEventListener('pointerup', drop); marks.addEventListener('pointercancel', drop);
   marks.addEventListener('keydown', (e) => {
     const edge = e.target.dataset?.edge; if (edge && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); return pickFront(+edge); }
@@ -223,9 +240,7 @@
       // The photo's own proportions are a cheap check on swapped or mistyped sizes.
       const fit = Core.match(S.corners, M.W, M.D, S.img), room = `Room for ${M.nx} × ${M.ny} grid squares of 42 mm.`;
       $('swap').hidden = !(placed() && fit.turned);
-      // A wide drawer in a tall photo, or the other way round: the phone was probably held sideways.
-      const sideways = !S.front && (M.W / M.D - 1) * (S.img.w / S.img.h - 1) < 0 && Math.max(M.W / M.D, M.D / M.W) > 1.2;
-      if (!S.moved.some(Boolean)) n.textContent = `${room} ${sideways ? 'Is the drawer lying on its side in the photo? Tap front? on the edge with the handle, and the photo turns the right way up. Then drag' : 'Now drag'} the four gold corners onto the drawer.`;
+      if (!placed()) n.textContent = `${room} Now tap the four inside corners of the drawer in the photo. ${['', 'One', 'Two', 'Three', 'Four'][S.corners.filter((_, i) => !S.moved[i]).length]} to go.`;
       else if (placed() && fit.off > (S.img.f35 ? 1.2 : 1.45)) { n.classList.add('warn'); n.textContent = fit.turned ? 'These sizes fit the photo only if the front is on another side. Tap the edge with the handle, or swap width and depth if you mixed them up.' : 'The frame in the photo does not match these sizes. Check the corners, then the numbers.'; }
       else n.textContent = S.guessed && !S.front ? `${room} The photo was turned, because your sizes fit with the front on this edge. If the handle is on another edge, tap that one.` : room;
     } else {
@@ -476,12 +491,13 @@
     const b = cur(); $('clientColors').hidden = $('cAll').hidden = !b; $('cUndo').disabled = !undo.length;
     $('clientColors').querySelectorAll('button').forEach((e) => e.setAttribute('aria-pressed', e.dataset.c === b?.color));
   }
-  document.querySelectorAll('[name=cview]').forEach((r) => r.onchange = () => { view = r.value; draw(); });
+  document.querySelectorAll('[name=cview]').forEach((r) => r.onchange = () => look(r.value));
   $('cUndo').onclick = () => step_(undo, redo); $('cDone').onclick = () => go(cameFrom);
   $('cAll').onclick = () => { const c = cur()?.color; if (c) edit(() => { S.touched = true; S.bins = S.bins.map((b) => ({ ...b, color: c })); }); };
   for (const p of Core.PALETTE) { const b = document.createElement('button'); b.dataset.c = p.id; b.style.background = p.color; b.ariaLabel = p.name; b.onclick = () => { if (cur()) edit(() => { cur().color = p.id; S.touched = true; }); }; $('clientColors').append(b); }
   function drawMockup() {
     if (document.activeElement !== $('name')) $('name').value = S.name;
+    document.querySelectorAll('[name=view]').forEach((r) => { r.checked = r.value === view; });
     $('contents').checked = S.contents; $('liftBox').hidden = S.levels < 2; $('lift').checked = S.lift; $('liner').value = S.liner;
     for (const id of ['savePic', 'saveBoth', 'saveFile']) $(id).disabled = !M;
     if (M && !host) $('openTool').href = '/' + Core.shareHash(Core.toLayout(model()));
@@ -489,9 +505,11 @@
   $('name').oninput = () => { S.name = $('name').value; drawMockup(); keepDraft(); };
   $('contents').onchange = () => { S.contents = $('contents').checked; changed(); };
   $('lift').onchange = () => { S.lift = $('lift').checked; changed(); };
+  $('liner').append(new Option(PHOTO));
   if (Scene3D) for (const l of Scene3D.LINERS) $('liner').append(new Option(l));
   $('liner').onchange = () => { S.liner = $('liner').value; changed(); };
-  document.querySelectorAll('[name=view]').forEach((r) => r.onchange = () => { view = r.value; draw(); });
+  const look = (v) => { if (v === 'photo' && !placed()) { draw(); return toPlace(); } autoView = false; view = v; draw(); };
+  document.querySelectorAll('[name=view]').forEach((r) => r.onchange = () => look(r.value));
   const fingers = new Map();
   gl?.addEventListener('pointerdown', (e) => { if (view !== 'orbit') return; gl.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.clientX, e.clientY]); });
   gl?.addEventListener('pointermove', (e) => {
@@ -528,7 +546,7 @@
     return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
   }
   $('savePic').onclick = async () => save(slug() + '-mockup.jpg', await picture(false));
-  $('saveBoth').onclick = async () => save(slug() + '-before-after.jpg', await picture(true));
+  $('saveBoth').onclick = async () => !placed() ? toPlace() : save(slug() + '-before-after.jpg', await picture(true));
   $('saveFile').onclick = () => save(slug() + '-layout.json', new Blob([JSON.stringify(Core.toLayout(model()), null, 2)], { type: 'application/json' }));
 
   // ---- bringing a photo in
@@ -546,6 +564,16 @@
     let s = 0; const d = x.getImageData(0, 0, 16, 16).data; for (let i = 0; i < d.length; i += 4) s += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
     return s / 256 / 125;
   }
+  // The colour of the drawer's own walls, from just outside the frame.
+  function woodInPhoto() {
+    const x = photo.getContext('2d', { willReadFrequently: true }), c = S.corners, mx = c.reduce((s, p) => s + p[0], 0) / 4, my = c.reduce((s, p) => s + p[1], 0) / 4, seen = [];
+    for (let i = 0; i < 4; i++) for (let t = 0.1; t < 0.95; t += 0.05) {
+      const p = [0, 1].map((a) => { const v = c[i][a] + (c[(i + 1) % 4][a] - c[i][a]) * t, m = a ? my : mx; return Math.round(m + (v - m) * 1.03); });
+      if (p[0] >= 0 && p[1] >= 0 && p[0] < S.img.w && p[1] < S.img.h) seen.push([...x.getImageData(p[0], p[1], 1, 1).data]);
+    }
+    if (!seen.length) return null;
+    return [0, 1, 2].reduce((h, a) => h * 256 + seen.map((v) => v[a]).sort((p, q) => p - q)[seen.length >> 1], 0);
+  }
   function begin(n) { S = n; lv = 0; S.opts ||= {}; S.levels ||= 1; S.bins = S.bins.map((b) => ({ ...b, color: Core.colorId(b.color) })); S.stamp = Date.now(); undo = []; redo = []; sel = null; nextId = Math.max(0, ...S.bins.map((b) => b.id)) + 1; built = ''; drawRefs(); recompute(); }
   const startCorners = (w, h) => [[0.14, 0.82], [0.86, 0.82], [0.8, 0.2], [0.2, 0.2]].map(([x, y]) => [x * w, y * h]);
   async function newPhoto(file) {
@@ -554,7 +582,7 @@
     const f35 = Core.exifF35(await file.slice(0, 262144).arrayBuffer());
     show(i, i.naturalWidth, i.naturalHeight);
     const w = photo.width, h = photo.height, n = fresh(), prev = S;
-    Object.assign(n, { img: { w, h, f35 }, light: brightness(), items: prev.items, half: prev.half });
+    Object.assign(n, { img: { w, h, f35 }, light: brightness(), items: prev.sample ? Core.presetItems('Mixed') : prev.items, half: prev.half, liner: PHOTO });
     const st = host?.start; if (st) Object.assign(n, { name: st.name, typed: { w: st.width, d: st.depth }, H: st.height });
     n.corners = startCorners(w, h);
     $('tapeBox').open = false;
@@ -612,7 +640,13 @@
   const jpeg = () => new Promise((r) => photo.toBlob(r, 'image/jpeg', 0.9));
   function keepDraft() { if (S.sample) return; clearTimeout(draftT); draftT = setTimeout(async () => { const s = S; if (draftPhoto !== s.stamp) { const b = await jpeg(); if (S !== s) return; await kv('readwrite', (o) => o.put(b, DRAFT + 'photo')); draftPhoto = s.stamp; } kv('readwrite', (o) => o.put(JSON.stringify(s), DRAFT)); }, 500); }
   async function restore(json, blob) {
-    const i = await decode(blob), n = { ...fresh(), front: true, moved: [true, true, true, true], ...(typeof json === 'string' ? JSON.parse(json) : json) };
+    const i = await decode(blob), n = { ...fresh(), front: true, ...(typeof json === 'string' ? JSON.parse(json) : json) };
+    // From before corners were counted: one that is still where it started was never placed.
+    if (!n.moved.length) {
+      const start = startCorners(n.img.w, n.img.h); n.moved = n.corners.map((p, i) => Math.hypot(p[0] - start[i][0], p[1] - start[i][1]) > n.img.w * 0.002);
+      if (!n.moved.every(Boolean)) n.front = false;
+      if (n.liner === 'White') n.liner = PHOTO;
+    }
     show(i, i.naturalWidth, i.naturalHeight);
     // The stored picture has the size it was marked at; scale the marks if that ever differs.
     const k = photo.width / n.img.w; if (Math.abs(k - 1) > 1e-3) { const z = (p) => [p[0] * k, p[1] * k]; n.corners = n.corners.map(z); n.refs = n.refs.map((r) => ({ ...r, a: z(r.a), b: z(r.b) })); n.img = { ...n.img, w: photo.width, h: photo.height }; }
@@ -651,8 +685,10 @@
   // ---- moving between steps
   const STEPS = ['photo', 'measure', 'layout', 'mockup', 'client'];
   let cameFrom = 'mockup';
+  const toPlace = () => { go('measure'); toast('Tap the four inside corners of the drawer first, so the bins fit it.'); };
   function go(s, quiet) {
     if (s !== 'photo' && s !== 'measure' && !M) { toast(S.error || 'Measure the drawer first.'); s = 'measure'; }
+    if (s === 'mockup' || s === 'client') { if (!placed()) { autoView ||= view !== 'orbit'; view = 'orbit'; } else if (autoView) { autoView = false; view = 'photo'; } }
     const was = step; step = s; if (was !== s && s === 'client') $('toast').textContent = '';
     if ((s === 'client') !== (was === 'client')) {
       // The picture moves to its own frame beside the plan, and back again afterwards.
