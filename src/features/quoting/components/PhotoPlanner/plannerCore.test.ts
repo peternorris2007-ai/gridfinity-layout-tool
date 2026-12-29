@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
+import { DEFAULT_PRICING_RATES } from '../../engine/rates';
+import { newJob } from '../../jobs/job';
+import { buildJobQuote } from '../../jobs/jobQuote';
 
 type Point = [number, number];
 interface PlannerCore {
@@ -10,6 +14,7 @@ interface PlannerCore {
   quarterTurns(corners: Point[]): number;
   uncross(corners: Point[]): Point[];
   PRESETS: Record<string, unknown>;
+  toLayout(drawer: Record<string, unknown>): Record<string, unknown>;
   presetFor(name: string, nx: number, ny: number, top: number, levels: number): unknown[];
   arrangeLevels(
     items: unknown[],
@@ -74,5 +79,23 @@ describe('the front edge in a photo taken from the side', () => {
       expect(Core.arrangeLevels(small, 9, 9, 10, 1).left).toEqual([]);
       expect(Core.presetFor(name, 19, 12, 10, 1).length).toBeGreaterThanOrEqual(small.length);
     }
+  });
+
+  it('carries lids into the layout and its price', () => {
+    const totalWith = (lid: boolean) => {
+      const bins = [{ id: 1, x: 0, y: 0, w: 3, d: 3, h: 5, label: 'Plasters', o: { lid } }];
+      const size = { nx: 9, ny: 9, W: 380, D: 380, H: 83, slackX: 2, slackY: 2 };
+      const layout = Core.toLayout({ ...size, name: 'Bathroom', bins, levels: 1, opts: {} });
+      const drawers = [{ id: 'd1', name: 'Bathroom', layout, figures: {} }];
+      const job = { ...newJob('Example family', new Date()), drawers };
+      const { quote, unreadable } = buildJobQuote(
+        job,
+        DEFAULT_PRICING_RATES,
+        DEFAULT_PRINT_SETTINGS
+      );
+      expect(unreadable).toEqual([]);
+      return quote.total;
+    };
+    expect(totalWith(true)).toBeGreaterThan(totalWith(false));
   });
 });

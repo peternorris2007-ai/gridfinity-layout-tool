@@ -2,14 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { useJobsStore } from '@/core/store/jobs';
 import { createJob, findJob } from '../../jobs/jobActions';
-import { addPlannedDrawer } from '../../jobs/photoPlan';
+import { addPlannedDrawers } from '../../jobs/photoPlan';
 import { workspace } from '../../workspace/workspace';
 import { PhotoPlanner, type PlannerHost } from './PhotoPlanner';
 
 vi.mock('../../jobs/photoPlan', () => ({
-  addPlannedDrawer: vi.fn(() => Promise.resolve({ id: 'd-new', name: 'A' })),
+  addPlannedDrawers: vi.fn(() =>
+    Promise.resolve([
+      { id: 'd-1', name: 'A' },
+      { id: 'd-new', name: 'A' },
+    ])
+  ),
   openPlan: vi.fn(() => Promise.resolve(null)),
   planStart: vi.fn(() => null),
+  siblingsOf: vi.fn(() => []),
 }));
 
 const hostOf = (): PlannerHost =>
@@ -29,8 +35,8 @@ describe('PhotoPlanner', () => {
     expect(host).toMatchObject({ key: id, addLabel: 'Add to Example family' });
     const planned = { name: 'A', layout: {}, photo: new Blob(), state: '{}' };
     expect(host.clients).toBeNull();
-    expect(await host.add({ ...planned, client: '' })).toBe(true);
-    expect(addPlannedDrawer).toHaveBeenCalledWith(id, null, planned);
+    expect(await host.add({ client: '', drawers: [planned], shown: 0, count: 2 })).toBe(true);
+    expect(addPlannedDrawers).toHaveBeenCalledWith(id, null, [planned], 2);
   });
 
   it('finds the job of the client, or starts one, when opened on its own', async () => {
@@ -39,7 +45,7 @@ describe('PhotoPlanner', () => {
     const host = hostOf();
     expect(host.clients).toContain('Known family');
     const planned = { name: 'A', layout: {}, photo: new Blob(), state: '{}' };
-    await host.add({ ...planned, client: ' New family ' });
+    await host.add({ client: ' New family ', drawers: [planned], shown: 0, count: 1 });
     host.close();
     const { jobId } = useJobsStore.getState();
     expect(findJob(jobId ?? '')?.client).toBe('New family');
@@ -50,7 +56,7 @@ describe('PhotoPlanner', () => {
     const target = { jobId: id, drawerId: null };
     useJobsStore.getState().openPlanner(target);
     render(<PhotoPlanner target={target} />);
-    await hostOf().add({ name: 'A', layout: {}, photo: new Blob(), state: '{}', client: '' });
+    await hostOf().add({ client: '', drawers: [], shown: 1, count: 2 });
     await hostOf().openInTool();
     expect(openDrawer).toHaveBeenCalledWith(id, { id: 'd-new', name: 'A' });
     expect(useJobsStore.getState()).toMatchObject({ open: false, planner: null });
@@ -66,5 +72,17 @@ describe('PhotoPlanner', () => {
     expect(hostOf()).toMatchObject({ key: 'd1', addLabel: 'Update this drawer' });
     hostOf().close();
     expect(useJobsStore.getState()).toMatchObject({ open: true, jobId: 'job-1', planner: null });
+  });
+
+  it('goes to another drawer of the same size, at the same step', () => {
+    render(<PhotoPlanner target={{ jobId: 'job-1', drawerId: 'd1' }} />);
+    hostOf().openSibling('d2', 'mockup');
+    const { planner } = useJobsStore.getState();
+    expect(planner).toEqual({ jobId: 'job-1', drawerId: 'd2', step: 'mockup' });
+    render(<PhotoPlanner key="d2" target={{ jobId: 'job-1', drawerId: 'd2', step: 'mockup' }} />);
+    expect(screen.getAllByTitle('Plan a drawer from a photo')[1]).toHaveAttribute(
+      'src',
+      '/planner/index.html#mockup'
+    );
   });
 });

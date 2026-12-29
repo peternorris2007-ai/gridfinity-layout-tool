@@ -32,6 +32,7 @@
   </section>
 
   <section id="clientBar" aria-label="Client view controls" hidden>
+    <div id="clientDrawer" class="row" role="group" aria-label="Drawer" hidden></div>
     <div class="seg"><label><input type="radio" name="cview" value="photo"><span>In your drawer</span></label><label><input type="radio" name="cview" value="orbit"><span>Turn it in 3D</span></label></div>
     <div class="seg" id="clientLevels"></div>
     <div id="clientColors" class="swatches" role="group" aria-label="Colour"></div>
@@ -39,6 +40,7 @@
   </section>
 
   <section id="panel">
+    <div id="pickDrawer" class="row" role="group" aria-label="Drawer" hidden></div>
     <div data-panel="photo">
       <h2>Photograph a drawer</h2>
       <div class="row grow">
@@ -89,8 +91,8 @@
         <div class="row"><label class="fill" for="bLabel">Name<input id="bLabel" maxlength="24" autocomplete="off"></label><label for="bH">Height<select id="bH"></select></label></div>
         <div class="row"><div id="bColors" class="swatches" role="group" aria-label="Colour"></div><button id="bTurn" class="btn small">Turn</button><button id="bCopy" class="btn small">Copy</button><button id="bDel" class="btn small danger">Delete</button></div>
         <div class="row two"><label for="bC">Compartments across<select id="bC"></select></label><label for="bR">Front to back<select id="bR"></select></label></div>
-        <div class="chips"><label><input type="checkbox" data-opt="scoop"><span>Curved scoop front</span></label><label><input type="checkbox" data-opt="tab"><span>Label shelf</span></label><label><input type="checkbox" data-opt="dip"><span>Finger dips</span></label></div>
-        <details id="binMore"><summary>More for this bin</summary><div class="chips"><label><input type="checkbox" data-opt="hex"><span>Honeycomb walls</span></label><label><input type="checkbox" data-opt="lid"><span>Click-on lid</span></label></div><p class="note" id="lidNote"></p></details>
+        <div class="chips"><label><input type="checkbox" data-opt="scoop"><span>Curved scoop front</span></label><label><input type="checkbox" data-opt="tab"><span>Label shelf</span></label><label><input type="checkbox" data-opt="dip"><span>Finger dips</span></label><label><input type="checkbox" data-opt="lid"><span>Click-on lid</span></label></div><p class="note" id="lidNote"></p>
+        <details id="binMore"><summary>More for this bin</summary><div class="chips"><label><input type="checkbox" data-opt="hex"><span>Honeycomb walls</span></label></div></details>
         <div class="row"><button id="bStack" class="btn small">Stack one on top</button><button id="bAll" class="btn small">Give every bin these features</button></div>
       </div>
       <p class="note" id="planHelp">Drag on an empty space to draw a bin. Tap a bin to rename, move or resize it.</p>
@@ -103,6 +105,8 @@
       </fieldset>
       <fieldset><legend>Or start from a ready-made drawer</legend><div id="presets" class="row"></div><button id="likeOther" class="btn small" hidden></button></fieldset>
       <details id="drawerMore"><summary>More options for the whole drawer</summary>
+        <label class="check"><input type="checkbox" id="allLids"> Click-on lids on every bin</label>
+        <p class="note" id="allLidsNote"></p>
         <label class="check"><input type="checkbox" data-all="magnets"> Magnets, so bins do not slide</label>
         <label class="check"><input type="checkbox" data-all="edges"> Widen the outer bins to the drawer walls</label>
         <label class="check"><input type="checkbox" data-all="smooth"> Smooth top edges, where nothing stacks</label>

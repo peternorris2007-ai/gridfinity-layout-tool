@@ -27,7 +27,7 @@ export function sameSizeDrawers(
       name,
       layout: { ...layout, name, bins: [] },
       figures: {},
-      sameSizeAs: like.id,
+      sameSizeAs: like.sameSizeAs ?? like.id,
     };
   });
 }
@@ -38,6 +38,15 @@ export const addSameSize = (jobId: string, drawerId: string): Promise<void> =>
       d.id === drawerId ? [d, ...sameSizeDrawers(d, 1, drawers)] : [d]
     ),
   }));
+
+/** This drawer and the ones that were counted with it, in the order of the job. */
+export function sameSizeSet(
+  drawer: JobDrawer,
+  drawers: readonly JobDrawer[]
+): readonly JobDrawer[] {
+  const first = (d: JobDrawer) => d.sameSizeAs ?? d.id;
+  return drawers.filter((d) => first(d) === first(drawer));
+}
 
 /** The drawer whose layout `drawer` can take over. */
 export function layoutToCopy(

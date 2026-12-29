@@ -8,7 +8,7 @@ import { layoutOf } from './drawerLayout';
 import { buildJobQuote } from './jobQuote';
 import { addSameSize, copyLayout } from './sameSize';
 import { createJob, deleteJob, findJob, putDrawer, removeDrawer } from './jobActions';
-import { addPlannedDrawer, changedSincePlan, openPlan, planStart } from './photoPlan';
+import { addPlannedDrawers, changedSincePlan, openPlan, planStart, siblingsOf } from './photoPlan';
 
 const planned = (label: string, photo = 'jpeg') => ({
   name: 'Cutlery',
@@ -30,7 +30,7 @@ beforeEach(async () => {
 
 describe('drawers planned from a photo', () => {
   it('adds one with its photo and opens it again', async () => {
-    expect(await addPlannedDrawer(jobId, null, planned('Forks'))).toEqual(drawers()[0]);
+    expect(await addPlannedDrawers(jobId, null, [planned('Forks')])).toEqual(drawers());
     const [drawer] = drawers();
     expect(drawer).toMatchObject({ name: 'Cutlery', figures: {} });
     const plan = await openPlan(jobId, drawer?.id ?? '');
@@ -39,9 +39,9 @@ describe('drawers planned from a photo', () => {
   });
 
   it('updates in place, and keeps only the newest photo', async () => {
-    await addPlannedDrawer(jobId, null, planned('Forks'));
+    await addPlannedDrawers(jobId, null, [planned('Forks')]);
     const id = drawers()[0]?.id ?? '';
-    await addPlannedDrawer(jobId, id, planned('Knives', 'newer photo'));
+    await addPlannedDrawers(jobId, id, [planned('Knives', 'newer photo')]);
     expect(drawers()).toHaveLength(1);
     expect(drawers()[0]?.id).toBe(id);
     expect(JSON.stringify(drawers()[0]?.layout)).toContain('Knives');
@@ -50,14 +50,17 @@ describe('drawers planned from a photo', () => {
 
   it('refuses a layout that cannot be read, and keeps no photo of it', async () => {
     expect(
-      await addPlannedDrawer(jobId, null, { ...planned('x'), layout: { bins: 1 } })
+      await addPlannedDrawers(jobId, null, [
+        planned('ok'),
+        { ...planned('x'), layout: { bins: 1 } },
+      ])
     ).toBeNull();
     expect(drawers()).toEqual([]);
     expect(photos()).toEqual([]);
   });
 
   it('notices an edit made in the layout tool', async () => {
-    await addPlannedDrawer(jobId, null, planned('Forks'));
+    await addPlannedDrawers(jobId, null, [planned('Forks')]);
     const [drawer] = drawers();
     if (!drawer) throw new Error('no drawer');
     expect(changedSincePlan(drawer)).toBe(false);
@@ -66,7 +69,7 @@ describe('drawers planned from a photo', () => {
   });
 
   it('deletes the photo with the drawer, but not while another drawer uses it', async () => {
-    await addPlannedDrawer(jobId, null, planned('Forks'));
+    await addPlannedDrawers(jobId, null, [planned('Forks')]);
     const [drawer] = drawers();
     if (!drawer) throw new Error('no drawer');
     await putDrawer(jobId, { ...drawer, id: 'copy' });
@@ -77,7 +80,7 @@ describe('drawers planned from a photo', () => {
   });
 
   it('adds the other drawers of that size, each with a photo and contents of its own', async () => {
-    await addPlannedDrawer(jobId, null, { ...planned('Forks'), count: 3 });
+    await addPlannedDrawers(jobId, null, [planned('Forks')], 3);
     expect(drawers().map((d) => d.name)).toEqual(['Cutlery', 'Cutlery 2', 'Cutlery 3']);
     const [first, second] = drawers();
     const size = first && layoutOf(first)?.drawer;
@@ -85,7 +88,7 @@ describe('drawers planned from a photo', () => {
     const start = planStart(jobId, second?.id ?? '');
     expect(start).toMatchObject({ name: 'Cutlery 2', like: { state: '{"label":"Forks"}' } });
 
-    await addPlannedDrawer(jobId, second?.id ?? '', { ...planned('Knives'), name: 'Baking' });
+    await addPlannedDrawers(jobId, second?.id ?? '', [{ ...planned('Knives'), name: 'Baking' }]);
     expect(drawers().map((d) => d.name)).toEqual(['Cutlery', 'Baking', 'Cutlery 3']);
     expect(planStart(jobId, second?.id ?? '')).toBeNull();
     expect(photos()).toHaveLength(2);
@@ -98,7 +101,7 @@ describe('drawers planned from a photo', () => {
       if (!job) throw new Error('no job');
       return buildJobQuote(job, DEFAULT_PRICING_RATES, DEFAULT_PRINT_SETTINGS);
     };
-    await addPlannedDrawer(jobId, null, planned('Forks'));
+    await addPlannedDrawers(jobId, null, [planned('Forks')]);
     const alone = quoted().quote.total;
     await addSameSize(jobId, drawers()[0]?.id ?? '');
     expect(quoted()).toMatchObject({ toFill: ['Cutlery 2'], unreadable: [] });
@@ -110,5 +113,19 @@ describe('drawers planned from a photo', () => {
       quoted().drawers[0]?.total,
     ]);
     expect(quoted().quote.total).toBeGreaterThan(alone);
+  });
+
+  it('adds drawers that were planned together, and lets you switch between them later', async () => {
+    const two = [planned('Forks', 'one'), { ...planned('Knives', 'other'), name: 'Cutlery 2' }];
+    await addPlannedDrawers(jobId, null, two, 3);
+    expect(drawers().map((d) => d.name)).toEqual(['Cutlery', 'Cutlery 2', 'Cutlery 3']);
+    const [first, second, third] = drawers();
+    expect((await openPlan(jobId, second?.id ?? ''))?.photo.size).toBe(5);
+    expect(siblingsOf(jobId, second?.id ?? '').map((d) => d.here)).toEqual([false, true, false]);
+
+    // One that was changed in the layout tool is opened from the job, which asks first.
+    if (!first || !third) throw new Error('no drawer');
+    await putDrawer(jobId, { ...first, layout: { ...first.layout, bins: [] } });
+    expect(siblingsOf(jobId, third.id).map((d) => d.name)).toEqual(['Cutlery 2', 'Cutlery 3']);
   });
 });

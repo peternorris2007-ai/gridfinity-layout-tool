@@ -5,6 +5,8 @@ export interface PlannerTarget {
   /** Null: the client is picked at the end. */
   readonly jobId: string | null;
   readonly drawerId: string | null;
+  /** The step of the planner to open at. */
+  readonly step?: string;
 }
 
 interface JobsState {
