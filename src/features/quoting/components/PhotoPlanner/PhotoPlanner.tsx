@@ -7,6 +7,8 @@ import { findJob, jobForClient } from '../../jobs/jobActions';
 import {
   addPlannedDrawer,
   openPlan,
+  planStart,
+  type PlanStart,
   type PlannedDrawer,
   type SavedPlan,
 } from '../../jobs/photoPlan';
@@ -23,6 +25,10 @@ export interface PlannerHost {
   readonly key: string;
   readonly addLabel: string;
   open(): Promise<SavedPlan | null>;
+  /** Size and name of a drawer that was only counted so far. */
+  readonly start: PlanStart | null;
+  /** Ask how many drawers of this size there are. */
+  readonly asksCount: boolean;
   /** To pick the client from. Null when the job is known. */
   readonly clients: readonly string[] | null;
   add(planned: PlannedDrawer & { readonly client: string }): Promise<boolean>;
@@ -61,6 +67,8 @@ export function PhotoPlanner({ target }: { readonly target: PlannerTarget }) {
         key: drawerId ?? jobId ?? 'new',
         addLabel: labelFor(target),
         open: async () => (jobId && drawerId ? openPlan(jobId, drawerId) : null),
+        start: jobId && drawerId ? planStart(jobId, drawerId) : null,
+        asksCount: drawerId === null,
         clients: jobId ? null : knownClients(),
         add: async ({ client, ...planned }) => {
           // A second try after a failure goes to the same job.

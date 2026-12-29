@@ -51,6 +51,12 @@ export const QUOTING_TEXT = {
     nothingOpen: 'The editor is empty. Lay out a drawer there, or start from a photo.',
     photograph: 'Photograph a drawer',
     photo: 'Photo',
+    anotherSame: 'One more this size',
+    copyLayout: (name: string) => `Same layout as "${name}"`,
+    toFill: 'Same size. Nothing in it yet.',
+    toFillNote: (names: readonly string[]) =>
+      `Not in the total yet: ${names.join(', ')}. Take ${names.length === 1 ? 'its photo' : 'their photos'}, copy a layout, or remove ${names.length === 1 ? 'it' : 'them'}. Then you can save the quote.`,
+    takePhoto: 'Take its photo',
     addToJob: (client: string) => `Add to ${client || 'this job'}`,
     addToClient: 'Add to the job',
     updateInJob: 'Update this drawer',

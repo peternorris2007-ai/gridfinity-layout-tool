@@ -20,11 +20,13 @@ import type { PriceChannel } from '../../engine/rates';
 import { useJobQuote, useSentQuotes } from '../../hooks/useJobs';
 import { useOpenDrawer } from '../../hooks/useOpenDrawer';
 import { addOpenDrawer } from '../../jobs/drawerSync';
-import { nextQuoteReference, type Job, type JobDrawer } from '../../jobs/job';
+import { isToFill, nextQuoteReference, type Job, type JobDrawer } from '../../jobs/job';
 import { deleteJob, keepQuote, removeDrawer, updateJob } from '../../jobs/jobActions';
 import type { JobQuoteDrawer } from '../../jobs/jobQuote';
 import { readLinks } from '../../jobs/links';
 import { changedSincePlan } from '../../jobs/photoPlan';
+import { layoutOf } from '../../jobs/drawerLayout';
+import { addSameSize, copyLayout, layoutToCopy } from '../../jobs/sameSize';
 import { useQuotingStore } from '../../store/quotingStore';
 import { QUOTING_TEXT } from '../../text';
 import { clientContents, clientProjectName } from '../../utils/clientContents';
@@ -56,10 +58,26 @@ interface DrawerRowProps {
   readonly onOpen: () => void;
   readonly onRemove: () => void;
   readonly onPhoto: () => void;
+  readonly onAnother: () => void;
+  /** Name of the drawer whose layout an empty one can take over. */
+  readonly copyFrom: string | undefined;
+  readonly onCopy: () => void;
 }
 
-function DrawerRow({ drawer, priced, money, isOpen, onOpen, onRemove, onPhoto }: DrawerRowProps) {
-  const layout = priced?.layout;
+function DrawerRow({
+  drawer,
+  priced,
+  money,
+  isOpen,
+  onOpen,
+  onRemove,
+  onPhoto,
+  onAnother,
+  copyFrom,
+  onCopy,
+}: DrawerRowProps) {
+  const toFill = isToFill(drawer);
+  const layout = priced?.layout ?? (toFill ? layoutOf(drawer) : null);
   const plan = useMemo(() => (layout ? drawerPlanSvg(layout, { numbers: false }) : ''), [layout]);
   const size = layout && drawerSizeMm(layout);
   return (
@@ -75,15 +93,31 @@ function DrawerRow({ drawer, priced, money, isOpen, onOpen, onRemove, onPhoto }:
             </p>
           )}
           {priced && <p className="tabular-nums text-content">{money(priced.total)}</p>}
+          {toFill && <p className="text-content-secondary">{text.toFill}</p>}
           {priced?.needsCheck && <p className="text-warning">{text.check}</p>}
         </div>
-        <div className="flex gap-[var(--space-sm)]">
-          <Button variant="secondary" size="sm" disabled={isOpen || !priced} onClick={onOpen}>
+        <div className="flex flex-wrap gap-[var(--space-sm)]">
+          {toFill && (
+            <Button variant="primary" size="sm" onClick={onPhoto}>
+              {text.takePhoto}
+            </Button>
+          )}
+          {toFill && copyFrom !== undefined && (
+            <Button variant="secondary" size="sm" onClick={onCopy}>
+              {text.copyLayout(copyFrom)}
+            </Button>
+          )}
+          <Button variant="secondary" size="sm" disabled={isOpen || !layout} onClick={onOpen}>
             {isOpen ? text.isOpen : text.open}
           </Button>
-          {drawer.plan && (
+          {!toFill && drawer.plan && (
             <Button variant="secondary" size="sm" onClick={onPhoto}>
               {text.photo}
+            </Button>
+          )}
+          {priced && (
+            <Button variant="ghost" size="sm" onClick={onAnother}>
+              {text.anotherSame}
             </Button>
           )}
           <Button variant="ghost" size="sm" onClick={onRemove}>
@@ -130,7 +164,7 @@ function useDrawerInEditor() {
 /** One client: details, drawers, the price of everything together and the quotes given. */
 export function JobView({ job, onBack, onClose }: JobViewProps) {
   const t = useTranslation();
-  const { quote, drawers, unreadable } = useJobQuote(job);
+  const { quote, drawers, unreadable, toFill } = useJobQuote(job);
   const rates = useQuotingStore((s) => s.rates);
   const business = useQuotingStore((s) => s.business);
   const sent = useSentQuotes(job.id);
@@ -145,7 +179,7 @@ export function JobView({ job, onBack, onClose }: JobViewProps) {
   const money = (n: number) => formatMoney(n, rates.currencySymbol);
   const change = (patch: Partial<Job>) => void updateJob(job.id, () => patch);
   const openIsHere = editor.jobId === job.id && job.drawers.some((d) => d.id === editor.drawerId);
-  const canQuote = drawers.length > 0 && unreadable.length === 0;
+  const canQuote = drawers.length > 0 && unreadable.length === 0 && toFill.length === 0;
 
   const run = async (work: () => Promise<boolean>, failure: string): Promise<boolean> => {
     setBusy(true);
@@ -238,6 +272,9 @@ export function JobView({ job, onBack, onClose }: JobViewProps) {
               isOpen={openIsHere && drawer.id === editor.drawerId}
               onOpen={() => void open(drawer)}
               onRemove={() => setRemoving(drawer)}
+              onAnother={() => void addSameSize(job.id, drawer.id)}
+              copyFrom={layoutToCopy(drawer, job.drawers)?.name}
+              onCopy={() => void copyLayout(job.id, drawer.id)}
               onPhoto={() => (changedSincePlan(drawer) ? setReplacing(drawer) : plan(drawer.id))}
             />
           ))}
@@ -256,6 +293,7 @@ export function JobView({ job, onBack, onClose }: JobViewProps) {
             </Button>
           )}
         </div>
+        {toFill.length > 0 && <p className="text-content-secondary">{text.toFillNote(toFill)}</p>}
         {unreadable.length > 0 && <p className="text-warning">{text.unreadable(unreadable)}</p>}
       </section>
 

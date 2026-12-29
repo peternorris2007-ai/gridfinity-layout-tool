@@ -14,6 +14,8 @@ export interface JobDrawer {
   readonly figures: LayoutFigures;
   /** For a drawer planned from a photo. */
   readonly plan?: DrawerPlan;
+  /** For one that was only counted so far: the drawer it has the size of. */
+  readonly sameSizeAs?: string;
 }
 
 export interface DrawerPlan {
@@ -70,7 +72,7 @@ function readPlan(value: unknown): DrawerPlan | undefined {
 
 function readDrawer(value: unknown): JobDrawer[] {
   if (!isFields(value) || typeof value.id !== 'string' || !isFields(value.layout)) return [];
-  const { plan: rawPlan, ...rest } = value;
+  const { plan: rawPlan, sameSizeAs, ...rest } = value;
   const plan = readPlan(rawPlan);
   // Fields written by a newer version of the tool stay.
   return [
@@ -81,9 +83,16 @@ function readDrawer(value: unknown): JobDrawer[] {
       layout: value.layout,
       figures: sanitizeFiguresByRow(value.figures),
       ...(plan ? { plan } : {}),
+      ...(typeof sameSizeAs === 'string' ? { sameSizeAs } : {}),
     },
   ];
 }
+
+/** Counted, but with nothing in it yet, so there is nothing to price. */
+export const isToFill = (drawer: JobDrawer): boolean =>
+  drawer.sameSizeAs !== undefined &&
+  Array.isArray(drawer.layout.bins) &&
+  drawer.layout.bins.length === 0;
 
 function readJob(id: string, value: unknown): Job[] {
   if (!isFields(value)) return [];

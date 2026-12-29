@@ -6,7 +6,7 @@ import type { PricingRates } from '../engine/rates';
 import type { QuotedDrawer } from '../utils/clientQuoteDocument';
 import { buildQuoteInput, quoteItems, warmUpShare } from '../utils/quoteInput';
 import { estimatesOf, layoutOf } from './drawerLayout';
-import type { Job } from './job';
+import { isToFill, type Job } from './job';
 
 export interface JobQuoteDrawer extends QuotedDrawer {
   readonly id: string;
@@ -22,11 +22,14 @@ export interface JobQuote {
   readonly drawers: readonly JobQuoteDrawer[];
   /** Names of drawers that could not be read, and so are not in the quote. */
   readonly unreadable: readonly string[];
+  /** Names of drawers with nothing in them yet, which are not in the quote either. */
+  readonly toFill: readonly string[];
 }
 
 /** One quote over all drawers: setup per drawer, delivery and any minimum once. */
 export function buildJobQuote(job: Job, rates: PricingRates, settings: PrintSettings): JobQuote {
   const readable = job.drawers.flatMap((drawer) => {
+    if (isToFill(drawer)) return [];
     const layout: Layout | null = layoutOf(drawer);
     if (!layout) return [];
     const designs = estimatesOf(drawer, settings);
@@ -74,6 +77,7 @@ export function buildJobQuote(job: Job, rates: PricingRates, settings: PrintSett
   return {
     quote,
     drawers,
-    unreadable: job.drawers.filter((d) => !read.has(d.id)).map((d) => d.name),
+    unreadable: job.drawers.filter((d) => !read.has(d.id) && !isToFill(d)).map((d) => d.name),
+    toFill: job.drawers.filter(isToFill).map((d) => d.name),
   };
 }

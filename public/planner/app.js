@@ -233,6 +233,8 @@
       const sm = document.createElement('small'); sm.textContent = `width ±${Math.max(1, Math.ceil(M.ew))}, depth ±${Math.max(1, Math.ceil(M.ed))}`; z.append(sm);
       n.textContent = `Estimated from the photo as ${mm(M.W)} × ${mm(M.D)} mm. Type the measured width and depth before you print.`;
     }
+    const many = host?.asksCount && S.count || 1; $('count').value = many; $('countNote').hidden = many < 2;
+    $('countNote').textContent = `Saving this one also adds ${many === 2 ? 'the second drawer' : `the other ${many - 1} drawers`} to the job with these sizes. Each gets its own photo and contents there.`;
     $('lvRim').checked = S.level === 'rim'; $('lvFloor').checked = S.level === 'floor';
     for (const [id, v] of [['inH', S.H], ['inW', S.typed.w], ['inD', S.typed.d]]) if (document.activeElement !== $(id)) $(id).value = v || '';
     $('addRef').hidden = S.refs.length > 1 || !S.refs.length;
@@ -553,9 +555,10 @@
     show(i, i.naturalWidth, i.naturalHeight);
     const w = photo.width, h = photo.height, n = fresh(), prev = S;
     Object.assign(n, { img: { w, h, f35 }, light: brightness(), items: prev.items, half: prev.half });
+    const st = host?.start; if (st) Object.assign(n, { name: st.name, typed: { w: st.width, d: st.depth }, H: st.height });
     n.corners = startCorners(w, h);
     $('tapeBox').open = false;
-    begin(n); go('measure'); keepDraft(); $('inW').focus({ preventScroll: true });
+    begin(n); go('measure'); keepDraft(); if (!st) $('inW').focus({ preventScroll: true });
   }
   for (const id of ['camera', 'pick']) $(id).onchange = () => { const f = $(id).files[0]; $(id).value = ''; newPhoto(f); };
   $('stage').addEventListener('dragover', (e) => e.preventDefault());
@@ -621,13 +624,23 @@
     $('back').hidden = $('toJob').hidden = false; $('alone').hidden = true;
     $('addJob').textContent = host.addLabel; $('back').onclick = () => host.close();
     if (host.clients) { $('clientBox').hidden = false; $('back').textContent = 'Jobs'; $('clients').append(...host.clients.map((c) => new Option(c))); }
+    const count = $('count');
+    if (host.asksCount) {
+      $('countBox').hidden = false; count.append(...Array.from({ length: 12 }, (_, i) => new Option(i + 1)));
+      count.onchange = () => { S.count = +count.value; changed(); };
+    }
+    const like = host.start?.like;
+    if (like) {
+      $('likeOther').hidden = false; $('likeOther').textContent = `Same layout as ${like.name}`;
+      $('likeOther').onclick = () => { const o = JSON.parse(like.state); if (!M) return; edit(() => { S.half = o.half; S.items = o.items; S.levels = o.levels; S.opts = { ...o.opts }; S.bins = o.bins; S.left = []; S.touched = true; sel = null; nextId = Math.max(0, ...S.bins.map((b) => b.id)) + 1; recompute(); }); };
+    }
     const save = async (then) => {
       if (S.sample) { go('photo'); return toast('This is the sample drawer. Take a photo of the real one first.'); }
       const client = $('client').value.trim();
       if (host.clients && !client) { $('client').focus(); return toast('Type the name of the client first.'); }
       const s = S, busy = (on) => { $('addJob').disabled = $('addOpen').disabled = on; }; busy(true);
       try {
-        const ok = await host.add({ client, name: s.name, layout: Core.toLayout(model()), photo: await photoForJob(), state: JSON.stringify(s) });
+        const ok = await host.add({ client, name: s.name, layout: Core.toLayout(model()), photo: await photoForJob(), state: JSON.stringify(s), count: host.asksCount ? s.count || 1 : 1 });
         if (!ok) return toast('The drawer could not be added. Try again.');
         clearTimeout(draftT); await kv('readwrite', (o) => o.delete(DRAFT)); await kv('readwrite', (o) => o.delete(DRAFT + 'photo')); await then();
       } catch { toast('The drawer could not be added. Try again.'); } finally { busy(false); }
