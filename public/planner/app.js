@@ -640,17 +640,18 @@
   const jpeg = () => new Promise((r) => photo.toBlob(r, 'image/jpeg', 0.9));
   function keepDraft() { if (S.sample) return; clearTimeout(draftT); draftT = setTimeout(async () => { const s = S; if (draftPhoto !== s.stamp) { const b = await jpeg(); if (S !== s) return; await kv('readwrite', (o) => o.put(b, DRAFT + 'photo')); draftPhoto = s.stamp; } kv('readwrite', (o) => o.put(JSON.stringify(s), DRAFT)); }, 500); }
   async function restore(json, blob) {
-    const i = await decode(blob), n = { ...fresh(), front: true, ...(typeof json === 'string' ? JSON.parse(json) : json) };
-    // From before corners were counted: one that is still where it started was never placed.
-    if (!n.moved.length) {
-      const start = startCorners(n.img.w, n.img.h); n.moved = n.corners.map((p, i) => Math.hypot(p[0] - start[i][0], p[1] - start[i][1]) > n.img.w * 0.002);
-      if (!n.moved.every(Boolean)) n.front = false;
-      if (n.liner === 'White') n.liner = PHOTO;
-    }
+    const i = await decode(blob), saved = typeof json === 'string' ? JSON.parse(json) : json, n = { ...fresh(), front: true, ...saved };
+    // A frame that is still where it started was never placed, whichever edge the old page made the front.
+    const start = startCorners(n.img.w, n.img.h), still = n.corners.map((p) => start.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= n.img.w * 0.002));
+    if (still.every(Boolean)) Object.assign(n, { corners: start, moved: [], front: false });
+    else if (!n.moved.length) { n.moved = still.map((v) => !v); if (still.some(Boolean)) n.front = false; }
+    if (!('front' in saved) && n.liner === 'White') n.liner = PHOTO;
     show(i, i.naturalWidth, i.naturalHeight);
     // The stored picture has the size it was marked at; scale the marks if that ever differs.
     const k = photo.width / n.img.w; if (Math.abs(k - 1) > 1e-3) { const z = (p) => [p[0] * k, p[1] * k]; n.corners = n.corners.map(z); n.refs = n.refs.map((r) => ({ ...r, a: z(r.a), b: z(r.b) })); n.img = { ...n.img, w: photo.width, h: photo.height }; }
     begin(n);
+    // The front is always at the bottom, also for a drawer from before the photo could turn.
+    turnPhoto(Core.quarterTurns(S.corners)); recompute();
   }
   // ---- into the job
   async function photoForJob() { let b; for (const q of [0.85, 0.7, 0.5]) { b = await new Promise((r) => photo.toBlob(r, 'image/jpeg', q)); if (b.size < 1e6) break; } return b; }
