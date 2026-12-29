@@ -174,20 +174,50 @@ const Scene3D = (() => {
       c.position.set(0, len * 0.35, 7); t.position.set(0, len * 0.83, 7); p.position.set(0, len * 0.98, 7); c.castShadow = t.castShadow = true; g.add(c, t, p); return g;
     },
   };
+  PROPS.tube = (len, _, i) => {
+    const g = new T.Group(), body = new T.Mesh(new T.CylinderGeometry(1, 0.9, len - 24, 24), std([0xf3f0ea, 0xbcd3d0, 0xe9d9c4][i % 3], 0.4)), cap = new T.Mesh(new T.CylinderGeometry(10, 10, 18, 20), i % 2 ? BRASS : LACQUER);
+    body.scale.set(16, 1, 9); body.position.set(0, 18 + (len - 24) / 2, 10); cap.position.set(0, 9, 10); body.castShadow = cap.castShadow = true; g.add(body, cap); return g;
+  };
+  PROPS.glasses = (len) => {
+    const g = new T.Group(), R = len * 0.15;
+    for (const y of [len * 0.26, len * 0.74]) { const rim = new T.Mesh(new T.TorusGeometry(R, 2, 10, 32), DARK), arm = slab(rr(4, len * 0.42, 1.5, 0, 0), 0, 3, DARK); rim.scale.y = 1.25; rim.position.set(0, y, 6); rim.castShadow = true; arm.position.set(R + 3, y > len / 2 ? len * 0.54 : len * 0.04, 3); g.add(rim, arm); }
+    const bridge = slab(rr(4, len * 0.12, 1.5, -2, len * 0.44), 4, 4, DARK); g.add(bridge); return g;
+  };
+  PROPS.thermometer = (len) => {
+    const g = new T.Group(), tip = slab(rr(5, len * 0.3, 2.4, -2.5, len * 0.7), 2, 4, STEEL, 0.6), face = slab(rr(8, len * 0.2, 1.5, -4, len * 0.3), 0.4, 8.2, std(0x8fa79a, 0.35), 0.4);
+    g.add(slab(rr(15, len * 0.72, 7, -7.5, 0), 0, 8, std(0xf5f4f1, 0.4), 1.5), tip, face); return g;
+  };
   // Things that stand or lie in the middle of a bin of w by d.
   const LYING = {
     tape(w, d) { const R = Math.min(48, w / 2 - 4, d / 2 - 4), g = new T.Group(), y = [R + 2, d - R - 2]; for (const at of d >= R * 4 + 6 ? y : [d / 2]) { const m = ring(R * 2, R * 2, R, R * 0.42, 0, 24, at === y[0] ? std(0xd9b98a, 0.45) : std(0x8f9aa0, 0.35, 0.3), 0.8); m.position.x = w / 2 - R; m.position.y = at - R; g.add(m); } return g; },
     notepad(w, d) { const a = Math.min(105, w - 12), b = Math.min(148, d - 12), g = new T.Group(), c = slab(rr(a, b, 3), 0, 12, std(0xf1ece0, 0.85), 0.5), t = slab(rr(a, 14, 2), 0.2, 12.6, LACQUER, 0.4); c.position.x = t.position.x = (w - a) / 2; c.position.y = (d - b) / 2; t.position.y = (d + b) / 2 - 14; g.add(c, t); return g; },
     charger(w, d) { const g = new T.Group(), a = Math.min(52, w - 14), b = slab(rr(a, a, 8), 0, 27, std(0xf0efec, 0.4), 2), R = Math.min(42, w / 2 - 10, d / 4), mat = std(0xe6e4df, 0.5); b.position.x = (w - a) / 2; b.position.y = d * 0.12; g.add(b); for (let i = 0; i < 4; i++) { const c = new T.Mesh(new T.TorusGeometry(R - i * 1.5, 2.2, 8, 40), mat); c.position.set(w / 2 + (i % 2) * 3, d * 0.7 + (i % 3) * 2, 3 + i * 3); c.castShadow = true; g.add(c); } return g; },
+    boxes(w, d) { const g = new T.Group(), n = Math.max(1, Math.floor(w / 34)), l = Math.min(105, d - 10), tone = [0xf4f2ee, 0x9fc3bf, 0xe6d3b5, 0xf4f2ee, 0x7d9aa6]; for (let i = 0; i < n; i++) { const x = w * (i + 0.5) / n - 12, y = (d - l) / 2, b = slab(rr(24, l, 1, 0, 0), 0, 48, std(tone[i % 5], 0.7), 0.5), s = slab(rr(24, 12, 0.6, 0, 0), 0.1, 48.4, std(i % 2 ? 0xf4f2ee : 0x15474f, 0.7), 0.2); b.position.x = s.position.x = x; b.position.y = y; s.position.y = y + l * 0.66; g.add(b, s); } return g; },
+    book(w, d) { const a = Math.min(130, w - 12), b = Math.min(198, d - 12), g = new T.Group(), k = new T.Group(); k.add(slab(rr(a, b, 2), 0, 3, LACQUER, 0.4), slab(rr(a - 5, b - 6, 1, 3, 3), 3, 16, std(0xf1ece0, 0.9)), slab(rr(a, b, 2), 19, 3, LACQUER, 0.4), slab(rr(a * 0.55, 3, 1, a * 0.22, b * 0.72), 21.6, 1, BRASS), slab(rr(a * 0.35, 2, 0.8, a * 0.32, b * 0.66), 21.6, 1, BRASS)); k.position.set((w - a) / 2, (d - b) / 2, 0); g.add(k); return g; },
+    aid(w, d) { const a = Math.min(120, w - 10), b = Math.min(130, d - 10), g = new T.Group(), k = new T.Group(), q = Math.min(a, b), white = std(0xffffff, 0.6); k.add(slab(rr(a, b, 10), 0, 36, std(0x2f7d5b, 0.6), 2), slab(rr(q * 0.16, q * 0.5, 1, a / 2 - q * 0.08, b / 2 - q * 0.25), 35.6, 1, white), slab(rr(q * 0.5, q * 0.16, 1, a / 2 - q * 0.25, b / 2 - q * 0.08), 35.7, 1, white)); k.position.set((w - a) / 2, (d - b) / 2, 0); g.add(k); return g; },
+    cotton(w, d) { const g = new T.Group(), r = rng(31), mat = std(0xffffff, 1), n = Math.max(2, Math.floor(w / 30)), m = Math.max(2, Math.floor(d / 30)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const b = new T.Mesh(new T.SphereGeometry(13, 16, 12), mat); b.position.set(w * (i + 0.5) / n + r() * 4 - 2, d * (j + 0.5) / m + r() * 4 - 2, 12 + r() * 5); b.castShadow = true; g.add(b); } return g; },
+    tissues(w, d) { const g = new T.Group(), a = Math.min(115, w - 8), b = Math.min(115, d - 8), c = slab(rr(a, b, 5), 0, 34, std(0xa9c4c0, 0.8), 1), t = new T.Mesh(new T.SphereGeometry(1, 20, 12), std(0xffffff, 0.95)); c.position.x = (w - a) / 2; c.position.y = (d - b) / 2; t.scale.set(a * 0.3, b * 0.11, 14); t.position.set(w / 2, d / 2, 34); t.castShadow = true; g.add(c, t); return g; },
+    watch(w, d) { const g = new T.Group(), strap = slab(rr(17, Math.min(110, d - 8), 6), 0, 4, std(0x5b3a26, 0.75), 1), dial = new T.Mesh(new T.CylinderGeometry(18, 18, 8, 32), BRASS), face = new T.Mesh(new T.CylinderGeometry(15, 15, 8.6, 32), std(0xf7f3ea, 0.4)); strap.position.x = w / 2 - 8.5; strap.position.y = (d - Math.min(110, d - 8)) / 2; for (const m of [dial, face]) { m.rotation.x = Math.PI / 2; m.position.set(w / 2, d / 2, 6); m.castShadow = true; g.add(m); } g.add(strap); return g; },
     keys(w, d) { const g = new T.Group(), R = Math.min(13, w / 5), hoop = new T.Mesh(new T.TorusGeometry(R, 1.3, 8, 32), STEEL); hoop.position.set(w / 2, d * 0.62, 3); g.add(hoop); [-0.7, 0, 0.6].forEach((a, i) => { const k = new T.Group(), m = i === 1 ? BRASS : STEEL; k.add(ring(20, 20, 10, 6, 0, 2.4, m), slab(rr(6, 30, 1.5, 7, -28), 0, 2.4, m)); k.children[0].position.x = 0; k.position.set(w / 2, d * 0.62 - R, 2 + i * 2.6); k.rotation.z = a; for (const c of k.children) { c.position.x -= 10; c.position.y -= 18; } g.add(k); }); return g; },
   };
   const STEEL2 = STEEL.clone(); STEEL2.side = T.DoubleSide; keep.add(STEEL2);
   function kindOf(label) {
     const l = label.toLowerCase();
     if (/salt|pepper|spice|jar|grinder/.test(l)) return ['jar'];
-    if (/tape/.test(l)) return ['tape'];
+    if (/tape|bandage/.test(l)) return ['tape'];
+    if (/tablet|plaster|pill|medic/.test(l)) return ['boxes'];
+    if (/first aid/.test(l)) return ['aid'];
+    if (/cotton/.test(l)) return ['cotton'];
+    if (/thermometer/.test(l)) return ['thermometer', 130, 60];
+    if (/tissue/.test(l)) return ['tissues'];
+    if (/book|novel/.test(l) && !/note/.test(l)) return ['book'];
+    if (/watch/.test(l)) return ['watch'];
+    if (/vitamin|syrup|bottle/.test(l)) return ['jar', 0, 0, 1];
+    if (/drops/.test(l)) return ['tube', 70, 38];
+    if (/cream|tube|toothpaste/.test(l)) return ['tube', 130, 40];
+    if (/glasses/.test(l)) return ['glasses', 140, 75];
     if (/note|pad\b|paper/.test(l)) return ['notepad'];
-    if (/charg|cable/.test(l)) return ['charger'];
+    if (/charg|cable|phone/.test(l)) return ['charger'];
     if (/\bkeys?\b/.test(l)) return ['keys'];
     if (/scissor/.test(l)) return ['scissors', 190, 80];
     if (/batter/.test(l)) return ['battery', 50, 17];
@@ -207,7 +237,7 @@ const Scene3D = (() => {
     const r = rng(Math.round(b.x * 97 + b.y * 31 + w * 7) + 11), iw = w - 8, id = d - 8;
     if (k[0] === 'jar') {
       const n = Math.floor(iw / 50), m = Math.floor(id / 50), h = Math.min(92, Math.max(35, deep - 14));
-      const spices = [0xa8431f, 0xc98a1b, 0x6f7a2f, 0x7a4a2a, 0xd8b04a, 0x8e2f22];
+      const spices = k[3] ? [0xb9691f, 0xf3f1ec, 0x9a4f18, 0xf3f1ec, 0xb9691f, 0x5f8f8a] : [0xa8431f, 0xc98a1b, 0x6f7a2f, 0x7a4a2a, 0xd8b04a, 0x8e2f22];
       for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
         const x = 4 + iw * (i + 0.5) / n, y = 4 + id * (j + 0.5) / m;
         const c = new T.Mesh(new T.CylinderGeometry(21, 21, h - 14, 24), std(spices[Math.floor(r() * 6)], 0.35)), t = new T.Mesh(new T.CylinderGeometry(21.6, 21.6, 14, 24), DARK);

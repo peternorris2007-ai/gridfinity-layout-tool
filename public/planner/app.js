@@ -38,6 +38,7 @@
     const top = topOf();
     S.levels = Math.min(S.levels, Math.max(most(), 1 + Math.max(0, ...S.bins.map(Core.level)))); lv = Math.min(lv, S.levels - 1);
     if (!S.touched) {
+      if (S.preset) S.items = Core.presetFor(S.preset, M.nx, M.ny, top, Math.min(S.levels, most()));
       const a = Core.arrangeLevels(S.items, M.nx, M.ny, top, S.levels = Math.min(S.levels, most()));
       // Arranging again keeps the features and colour a group already had.
       const had = new Map(S.bins.map((b) => [b.label, b]));
@@ -52,7 +53,7 @@
   const model = () => ({ ...M, H: S.H, level: S.level, raised: S.lift && S.levels > 1, bins: live || S.bins, name: S.name, levels: S.levels, opts: S.opts });
 
   // ---- layout history
-  const snap = () => JSON.stringify({ bins: S.bins, items: S.items, touched: S.touched, left: S.left, levels: S.levels, opts: S.opts });
+  const snap = () => JSON.stringify({ bins: S.bins, items: S.items, touched: S.touched, left: S.left, levels: S.levels, opts: S.opts, preset: S.preset });
   function edit(fn) { undo.push(snap()); if (undo.length > 100) undo.shift(); redo = []; fn();
     const fits = M && Core.settle(S.bins, topOf());
     if (fits?.out.length) { Object.assign(S, JSON.parse(undo.pop())); if (!S.bins.some((b) => b.id === sel)) sel = null; toast('There is no height left for that. Make the bins below it lower first.'); }
@@ -458,8 +459,8 @@
   $('undo').onclick = () => step_(undo, redo); $('redo').onclick = () => step_(redo, undo);
   $('clear').onclick = () => edit(() => { S.bins = []; S.left = []; S.touched = true; sel = null; });
   $('half').onchange = () => { S.half = $('half').checked; if (!S.half) S.bins = S.bins.filter((b) => [b.x, b.y, b.w, b.d].every(Number.isInteger)); recompute(); changed(); };
-  const useItems = (items) => edit(() => { S.items = items; S.touched = false; refit(); });
-  for (const n in Core.PRESETS) { const b = document.createElement('button'); b.className = 'btn small'; b.textContent = n; b.onclick = () => { if (M) useItems(Core.presetItems(n)); }; $('presets').append(b); }
+  const useItems = (items, preset = null) => edit(() => { S.items = items; S.preset = preset; S.touched = false; refit(); });
+  for (const n in Core.PRESETS) { const b = document.createElement('button'); b.className = 'btn small'; b.textContent = n; b.onclick = () => { if (M) useItems(Core.presetItems(n), n); }; $('presets').append(b); }
 
   function drawItems() {
     const box = $('items'); if (box.contains(document.activeElement)) return;
@@ -582,7 +583,7 @@
     const f35 = Core.exifF35(await file.slice(0, 262144).arrayBuffer());
     show(i, i.naturalWidth, i.naturalHeight);
     const w = photo.width, h = photo.height, n = fresh(), prev = S;
-    Object.assign(n, { img: { w, h, f35 }, light: brightness(), items: prev.sample ? Core.presetItems('Mixed') : prev.items, half: prev.half, liner: PHOTO });
+    Object.assign(n, { img: { w, h, f35 }, light: brightness(), items: prev.items, preset: prev.sample ? 'Junk drawer' : prev.preset, half: prev.half, liner: PHOTO });
     const st = host?.start; if (st) Object.assign(n, { name: st.name, typed: { w: st.width, d: st.depth }, H: st.height });
     n.corners = startCorners(w, h);
     $('tapeBox').open = false;
@@ -625,7 +626,7 @@
     if (seen && typedBoth()) { S.corners = cs; S.level = 'rim'; S.front = true; S.moved = [true, true, true, true]; turnPhoto(Core.quarterTurns(cs)); }
     const items = cleanItems(r.items);
     undo.push(snap()); redo = [];
-    if (items.length) { S.items = items; S.touched = false; }
+    if (items.length) { S.items = items; S.preset = null; S.touched = false; }
     recompute(); changed();
     toast((items.length ? `Found: ${items.map((i) => i.label).join(', ')}. ` : 'No contents found, so add them in the next step. ') + (seen ? 'Check that the gold frame sits on the corners.' : 'Drag the gold frame onto the corners yourself.'));
   }
@@ -667,7 +668,7 @@
     const like = host.start?.like;
     if (like) {
       $('likeOther').hidden = false; $('likeOther').textContent = `Same layout as ${like.name}`;
-      $('likeOther').onclick = () => { const o = JSON.parse(like.state); if (!M) return; edit(() => { S.half = o.half; S.items = o.items; S.levels = o.levels; S.opts = { ...o.opts }; S.bins = o.bins; S.left = []; S.touched = true; sel = null; nextId = Math.max(0, ...S.bins.map((b) => b.id)) + 1; recompute(); }); };
+      $('likeOther').onclick = () => { const o = JSON.parse(like.state); if (!M) return; edit(() => { S.half = o.half; S.items = o.items; S.preset = null; S.levels = o.levels; S.opts = { ...o.opts }; S.bins = o.bins; S.left = []; S.touched = true; sel = null; nextId = Math.max(0, ...S.bins.map((b) => b.id)) + 1; recompute(); }); };
     }
     const save = async (then) => {
       if (S.sample) { go('photo'); return toast('This is the sample drawer. Take a photo of the real one first.'); }

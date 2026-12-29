@@ -189,7 +189,9 @@ const Core = (() => {
     Utensils: [['Spatulas', 330, 110], ['Ladles', 330, 110], ['Whisks', 300, 100], ['Tongs', 300, 80], ['Peelers', 190, 75], ['Measuring spoons', 150, 80], ['Clips', 80, 80]],
     Spices: [['Spice jars', 110, 160], ['Spice jars', 110, 160], ['Spice jars', 110, 160], ['Spice jars', 110, 160], ['Grinders', 200, 80], ['Sachets', 110, 120]],
     Knives: [['Bread knife', 380, 75], ['Chef knives', 340, 110], ['Paring knives', 220, 75], ['Scissors', 230, 100], ['Sharpener', 230, 75], ['Peelers', 190, 75]],
-    Mixed: [['Batteries', 100, 110], ['Tape', 110, 110], ['Pens', 170, 75], ['Scissors', 220, 90], ['Chargers', 140, 140], ['Keys', 80, 80], ['Notepads', 160, 120]],
+    'Junk drawer': [['Batteries', 100, 110], ['Tape', 110, 110], ['Pens', 170, 75], ['Scissors', 220, 90], ['Chargers', 140, 140], ['Keys', 80, 80], ['Notepads', 160, 120], ['Screwdrivers', 210, 75], ['Glue', 130, 70], ['Elastic bands', 90, 90]],
+    'Bedside drawer': [['Book', 215, 145], ['Glasses', 165, 75], ['Earphones', 110, 100], ['Watch', 100, 100], ['Hand cream', 150, 70], ['Tissues', 120, 120], ['Phone charger', 110, 110], ['Jewellery', 90, 90], ['Pens', 160, 60]],
+    'Medicine drawer': [['Tablets', 150, 110], ['Plasters', 120, 80], ['Bandages', 110, 110], ['Vitamins', 110, 110], ['Syrups', 120, 120], ['Creams', 160, 75], ['Thermometer', 150, 60], ['First aid', 150, 120], ['Eye drops', 90, 80], ['Scissors', 150, 75], ['Cotton wool', 110, 110]],
   };
   const presetItems = (name) => PRESETS[name].map(([label, length, width]) => ({ label, length, width }));
 
@@ -372,6 +374,13 @@ const Core = (() => {
     return { bins, left: waiting.map((i) => i.label) };
   }
 
+  // A ready-made drawer lists the most useful things first; what a small drawer has no room for is left out.
+  function presetFor(name, nx, ny, top, levels) {
+    const items = presetItems(name);
+    while (items.length > 3 && arrangeLevels(items, nx, ny, top, levels).left.length) items.pop();
+    return items;
+  }
+
   // ---- what each bin has inside. `o` on a bin: {c, r, scoop, tab, dip, hex, lid}; drawer-wide: {magnets, smooth, edges, light}
   const longSides = (b) => b.d >= b.w; // finger dips go in the two closest walls
   function design(b, bins, opts) {
@@ -443,6 +452,6 @@ const Core = (() => {
     return null;
   }
 
-  return { GRID, HU, PALETTE, colorId, isLight, PRESETS, presetItems, homography, apply, rect, convex, aspect, turnTo, match, likelySide, quarterTurns, uncross, measure, pose, fit, arrange, move, arrangeLevels, level, rest, room, settle, seated, over, under, longSides, LEVELS, overlap, inside, free, drawerUnits, maxBinHeight, toLayout, shareHash, exifF35, focalPx };
+  return { GRID, HU, PALETTE, colorId, isLight, PRESETS, presetItems, presetFor, homography, apply, rect, convex, aspect, turnTo, match, likelySide, quarterTurns, uncross, measure, pose, fit, arrange, move, arrangeLevels, level, rest, room, settle, seated, over, under, longSides, LEVELS, overlap, inside, free, drawerUnits, maxBinHeight, toLayout, shareHash, exifF35, focalPx };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
